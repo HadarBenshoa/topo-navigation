@@ -34,6 +34,11 @@ img,video,canvas{max-width:100%;height:auto}
   .strip span:nth-child(2){margin-right:8px !important}
   .strip span:nth-child(3){margin-left:8px !important}
   .stamp{display:none}
+  .vs:has(.phone){gap:8px !important;align-items:center}
+  .vs .phone{width:46% !important;height:auto !important;aspect-ratio:200/330;padding:6px;border-radius:18px}
+  .vs .phone .scr{border-radius:12px}
+  .vs .x{font-size:20px !important}
+  .vs .mapframe{width:auto !important;flex:1 1 0;padding:5px}
   .layer-toggles .toggle{padding:8px 10px}
 }
 @media (max-width:380px){
