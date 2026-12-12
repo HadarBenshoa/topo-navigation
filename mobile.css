@@ -1,0 +1,41 @@
+/* התאמות לטלפון — נטען אחרי העיצוב של כל תחנה */
+img,video,canvas{max-width:100%;height:auto}
+@media (max-width:700px){
+  html,body{overflow-x:hidden}
+  body{font-size:16px}
+  .sheet{margin:0 !important;max-width:none;box-shadow:none !important;border-left:0;border-right:0;border-top:0}
+  .collar{display:none}
+  .hud{padding:8px 12px !important;gap:8px !important;grid-template-columns:minmax(0,1fr) auto !important}
+  .brand{gap:8px;min-width:0}
+  .brand svg{width:30px;height:30px}
+  .brand .t1{font-size:16px;line-height:1.15}
+  .hud-end{gap:6px}
+  .xp{min-width:0;padding:6px 8px;font-size:13px}
+  .menu-btn{padding:6px 10px;font-size:13px;min-height:38px}
+  .screen{padding:20px 14px 24px !important}
+  main{min-height:0}
+  h1{font-size:clamp(34px,10vw,46px) !important}
+  h2{font-size:clamp(26px,7.4vw,34px)}
+  .lede{font-size:17px}
+  .grid2,.grid2.rev,.cover,.debrief,.qcard{grid-template-columns:minmax(0,1fr) !important;gap:18px !important}
+  .grid2 > *,.stack > *{min-width:0}
+  .card{padding:14px 14px}
+  .fact[style*="grid-template-columns"]{grid-template-columns:minmax(0,1fr) auto !important}
+  .btn{min-height:44px}
+  .btn.sm{min-height:40px}
+  .navbar{gap:8px;flex-wrap:wrap}
+  .navbar .where{order:3;width:100%;text-align:center}
+  .opt{padding:12px 12px;font-size:16px}
+  .opt:hover{transform:none}
+  .scalebar .bar,.scalebar .nums{width:150px}
+  .mapfoot{flex-wrap:wrap;gap:8px}
+  table.story{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .strip{left:10px !important;right:10px !important;font-size:9px !important;letter-spacing:.04em !important}
+  .strip span:nth-child(2){margin-right:8px !important}
+  .strip span:nth-child(3){margin-left:8px !important}
+  .stamp{display:none}
+  .layer-toggles .toggle{padding:8px 10px}
+}
+@media (max-width:380px){
+  .facts[style*="1fr 1fr 1fr"]{grid-template-columns:1fr 1fr !important}
+}
