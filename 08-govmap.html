@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>תחנה 08 · המפה שבמסך | סדרת ניווט טופוגרפי</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500;700;900&family=Heebo:wght@300;400;500;700;800&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#F2EAD3; --paper-2:#EAE0C4; --paper-3:#E0D3B0;
+  --ink:#211E19; --ink-2:#4B4438; --ink-3:#7A705F;
+  --contour:#9B5A27; --water:#2C6A93; --veg:#5C7A32; --route:#C3341B; --ridge:#C3341B; --chan:#1F5F9A; --unk:#6B3FA0;
+  --serif:"Frank Ruhl Libre", "David Libre", Georgia, serif;
+  --sans:"Heebo", "Assistant", Arial, sans-serif;
+  --mono:"IBM Plex Mono", Consolas, monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:var(--sans); color:var(--ink); background:#D9CCA8;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .27 0 0 0 0 .16 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)'/%3E%3C/svg%3E"), radial-gradient(ellipse at 50% 35%, #E6DAB9 0%, #D3C49C 75%, #C7B68C 100%);
+  min-height:100vh; line-height:1.6; font-size:17px; -webkit-font-smoothing:antialiased}
+button{font-family:inherit; font-size:inherit; color:inherit; cursor:pointer}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--route); outline-offset:3px}
+.sheet{max-width:1240px; margin:22px auto 40px; position:relative; background:var(--paper);
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.6' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .4 0 0 0 0 .3 0 0 0 0 .15 0 0 0 .06 0'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)'/%3E%3C/svg%3E");
+  border:1.5px solid var(--ink); box-shadow:0 0 0 7px var(--paper), 0 0 0 8.5px var(--ink), 0 30px 60px -20px rgba(40,28,10,.45), 0 8px 18px rgba(40,28,10,.18)}
+.collar{display:flex; justify-content:space-between; align-items:center; font-family:var(--mono); font-size:11px; letter-spacing:.14em; color:var(--ink-3); padding:6px 18px; border-bottom:1px solid var(--ink)}
+.collar b{color:var(--ink); font-weight:600}
+.hud{display:grid; grid-template-columns:auto 1fr auto; gap:24px; align-items:center; padding:14px 22px; border-bottom:1.5px solid var(--ink); position:sticky; top:0; z-index:30; background:rgba(242,234,211,.94); backdrop-filter:blur(6px)}
+.brand{display:flex; align-items:center; gap:12px}
+.brand .t1{font-family:var(--serif); font-weight:900; font-size:20px; line-height:1}
+.brand .t2{font-size:12px; color:var(--ink-3); letter-spacing:.06em}
+.route-progress svg{width:100%; height:34px; overflow:visible}
+.hud-end{display:flex; align-items:center; gap:10px}
+.xp{font-family:var(--mono); font-weight:600; font-size:14px; padding:6px 10px; border:1.5px solid var(--ink); background:var(--paper-2); display:flex; gap:6px; align-items:center; min-width:96px; justify-content:center}
+.xp.bump{animation:bump .5s} @keyframes bump{30%{transform:scale(1.18); background:#F3D27A}}
+.rank{font-size:12px; font-weight:700; padding:6px 10px; background:var(--ink); color:var(--paper); letter-spacing:.04em; white-space:nowrap}
+.menu-btn{border:1.5px solid var(--ink); background:transparent; padding:6px 12px; font-weight:700; font-size:14px}
+.menu-btn:hover{background:var(--ink); color:var(--paper)}
+main{position:relative; min-height:640px}
+.screen{display:none; padding:42px 54px 34px}
+.screen.active{display:block; animation:enter .55s cubic-bezier(.2,.7,.2,1)}
+@keyframes enter{from{opacity:0; transform:translateY(14px)}to{opacity:1; transform:none}}
+.kicker{font-family:var(--mono); font-size:12px; letter-spacing:.22em; color:var(--route); font-weight:600; display:flex; align-items:center; gap:10px; margin-bottom:10px}
+.kicker::before{content:""; width:26px; height:0; border-top:2px dashed var(--route)}
+h1,h2,h3{font-family:var(--serif); margin:0; line-height:1.08; font-weight:900; letter-spacing:-.01em}
+h2{font-size:clamp(30px,3.4vw,46px); margin-bottom:14px}
+h3{font-size:22px; font-weight:700; margin-bottom:6px}
+p{margin:0 0 12px}
+.lede{font-size:19px; color:var(--ink-2); max-width:62ch}
+.grid2{display:grid; grid-template-columns:1.25fr 1fr; gap:36px; align-items:start}
+.stack{display:flex; flex-direction:column; gap:14px}
+.muted{color:var(--ink-3)} .mono{font-family:var(--mono)}
+hr.dash{border:0; border-top:1.5px dashed var(--ink-3); margin:18px 0}
+.card{background:var(--paper-2); border:1.5px solid var(--ink); padding:18px 20px; position:relative}
+.card.flat{background:transparent}
+.card .tag{position:absolute; top:-11px; right:14px; background:var(--paper); padding:0 8px; font-family:var(--mono); font-size:11px; letter-spacing:.16em; font-weight:600}
+.note{border-right:4px solid var(--contour); padding:8px 14px; background:rgba(155,90,39,.07); font-size:15.5px}
+.btn{display:inline-flex; align-items:center; gap:10px; border:1.5px solid var(--ink); background:var(--ink); color:var(--paper); padding:12px 22px; font-weight:700; font-size:16px; transition:background .15s, transform .15s; text-decoration:none}
+.btn:hover{background:var(--route); border-color:var(--route)} .btn:active{transform:translateY(1px)}
+.btn.ghost{background:transparent; color:var(--ink)} .btn.ghost:hover{background:var(--ink); color:var(--paper); border-color:var(--ink)}
+.btn.sm{padding:8px 14px; font-size:14px} .btn[disabled]{opacity:.35; pointer-events:none}
+.navbar{display:flex; justify-content:space-between; align-items:center; margin-top:34px; padding-top:18px; border-top:1.5px solid var(--ink)}
+.navbar .where{font-family:var(--mono); font-size:12px; color:var(--ink-3); letter-spacing:.12em}
+.mapframe{position:relative; border:1.5px solid var(--ink); background:var(--paper); padding:10px}
+.mapframe::before{content:""; position:absolute; inset:4px; border:.6px solid var(--ink); pointer-events:none}
+.mapframe svg{display:block; width:100%; height:auto; touch-action:none}
+.opts{display:grid; gap:10px}
+.opt{display:flex; align-items:center; gap:14px; text-align:right; border:1.5px solid var(--ink); background:var(--paper); padding:12px 16px; font-weight:500; font-size:16.5px; transition:background .12s, transform .12s}
+.opt:hover{background:#FFF8E4; transform:translateX(-3px)}
+.opt .ltr{flex:none; width:28px; height:28px; border:1.5px solid var(--ink); display:grid; place-items:center; font-weight:800; font-size:14px; font-family:var(--serif)}
+.opt.right{background:#E2EBCB; border-color:var(--veg)} .opt.right .ltr{background:var(--veg); color:#fff; border-color:var(--veg)}
+.opt.wrong{background:#F5DCD3; border-color:var(--route); color:var(--ink-2)} .opt.wrong .ltr{background:var(--route); color:#fff; border-color:var(--route)}
+.opt.locked{pointer-events:none}
+.feedback{margin-top:14px; padding:12px 16px; border-right:5px solid var(--ink); background:var(--paper-2); display:none; font-size:16px}
+.feedback.show{display:block; animation:enter .35s}
+.feedback.good{border-color:var(--veg)} .feedback.bad{border-color:var(--route)}
+.feedback b.h{display:block; font-family:var(--serif); font-size:19px; margin-bottom:2px}
+.xpfloat{position:fixed; z-index:99; font-family:var(--mono); font-weight:600; color:var(--veg); font-size:18px; pointer-events:none; animation:floatup 1.1s forwards; text-shadow:0 0 6px var(--paper)}
+@keyframes floatup{to{transform:translateY(-46px); opacity:0}}
+.cover{display:grid; grid-template-columns:1.15fr 1fr; gap:40px; align-items:center; min-height:560px}
+.cover h1{font-size:clamp(56px,8vw,108px); line-height:.92; margin:8px 0 18px}
+.cover h1 em{font-style:normal; color:var(--contour); display:block}
+.orders{border:1.5px solid var(--ink); background:var(--paper-2); padding:22px 24px; position:relative}
+.orders .stamp{position:absolute; left:-18px; top:-22px; transform:rotate(-11deg)}
+.orders dl{padding-left:84px; display:grid; grid-template-columns:auto 1fr; gap:8px 18px; margin:0}
+.orders dt{font-family:var(--mono); font-size:12px; letter-spacing:.14em; color:var(--ink-3); padding-top:3px}
+.orders dd{margin:0; font-weight:500}
+.facts{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+.fact{border:1.5px solid var(--ink); padding:10px 12px; background:var(--paper)}
+.fact > b{display:block; font-family:var(--serif); font-size:18px}
+.fact span{font-size:14px; color:var(--ink-2)}
+.fact.red{border-right:6px solid var(--ridge)} .fact.blue{border-right:6px solid var(--chan)}
+.mstat{border:1.5px solid var(--ink); padding:6px 12px; text-align:center; min-width:84px; background:var(--paper)}
+.mstat small{display:block; font-family:var(--mono); font-size:10px; letter-spacing:.14em; color:var(--ink-3)}
+.mstat b{font-family:var(--mono); font-size:20px} .mstat.hot{background:#F3D27A}
+.toggles{display:flex; gap:8px; flex-wrap:wrap}
+.tgl{border:1.5px solid var(--ink); background:var(--paper); padding:8px 14px; font-weight:700; font-size:14.5px; display:flex; gap:8px; align-items:center}
+.tgl i{width:22px; height:0; border-top:4px solid currentColor}
+.tgl[aria-pressed="true"]{background:var(--ink); color:var(--paper)}
+.tgl.r i{color:var(--ridge)} .tgl.b i{color:#5FA0D8} .tgl.f i{border-top:10px solid #D9B26B}
+.tf{display:grid; grid-template-columns:1fr; gap:14px}
+.tfcard{border:1.5px solid var(--ink); background:var(--paper); padding:26px 26px; font-family:var(--serif); font-size:26px; font-weight:700; line-height:1.3; min-height:150px; display:flex; align-items:center; box-shadow:6px 6px 0 rgba(33,30,25,.12)}
+.tfcard.fly-ok{animation:flyok .45s forwards} .tfcard.fly-no{animation:flyno .45s forwards}
+@keyframes flyok{to{transform:translateX(-80px) rotate(-6deg); opacity:0}} @keyframes flyno{to{transform:translateX(80px) rotate(6deg); opacity:0}}
+.tfbtns{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+.tfbtns .btn{justify-content:center; font-size:18px}
+.rounds{display:flex; gap:6px; margin:6px 0 12px}
+.rounds i{flex:1; height:8px; border:1px solid var(--ink); background:var(--paper)}
+.rounds i.ok{background:var(--veg)} .rounds i.no{background:var(--route)} .rounds i.cur{background:#F3D27A}
+.legendrow{display:flex; gap:16px; flex-wrap:wrap; font-size:14px; font-weight:600}
+.legendrow span{display:flex; gap:6px; align-items:center}
+.legendrow i{width:26px; height:0; border-top:4px solid}
+.orderlist{list-style:none; padding:0; margin:0; display:grid; gap:8px}
+.orderlist button{width:100%; text-align:right; border:1.5px solid var(--ink); background:var(--paper); padding:10px 14px; font-weight:600; display:flex; gap:12px; align-items:center}
+.orderlist button .n{flex:none; width:28px; height:28px; border:1.5px solid var(--ink); display:grid; place-items:center; font-family:var(--mono); font-weight:600}
+.orderlist button.done{background:#E2EBCB; border-color:var(--veg); pointer-events:none} .orderlist button.done .n{background:var(--veg); color:#fff; border-color:var(--veg)}
+.orderlist button.shake{animation:shake .35s} @keyframes shake{25%{transform:translateX(6px)}75%{transform:translateX(-6px)}}
+.mission-head{display:flex; justify-content:space-between; align-items:end; gap:20px; margin-bottom:16px}
+.mstats{display:flex; gap:10px}
+.timer{height:8px; border:1.5px solid var(--ink); background:var(--paper); margin-bottom:18px; position:relative; overflow:hidden}
+.timer i{position:absolute; inset:0; background:var(--ink); transform-origin:right} .timer.warn i{background:var(--route)}
+.qcard{display:grid; grid-template-columns:1fr 360px; gap:26px; align-items:start} .qcard.noart{grid-template-columns:1fr}
+.qtext{font-family:var(--serif); font-size:26px; font-weight:700; line-height:1.25; margin-bottom:18px}
+.qart{border:1.5px solid var(--ink); background:var(--paper); padding:8px} .qart svg{display:block; width:100%; height:auto}
+.mission-start{text-align:center; padding:40px 0 10px}
+.mission-start .big{font-family:var(--serif); font-size:64px; font-weight:900; line-height:1}
+.rules{display:flex; gap:12px; justify-content:center; margin:22px 0 28px; flex-wrap:wrap}
+.rules div{border:1.5px solid var(--ink); padding:10px 16px; background:var(--paper); font-size:15px} .rules b{font-family:var(--mono)}
+.debrief{display:grid; grid-template-columns:1fr 1.25fr; gap:36px}
+.stars{display:flex; gap:8px; margin:6px 0 14px} .stars svg{width:46px; height:46px}
+.stars .on path{fill:var(--route); stroke:var(--ink)} .stars .off path{fill:transparent; stroke:var(--ink-3); stroke-dasharray:3 3}
+.badge-wrap{display:flex; gap:18px; align-items:center; margin:16px 0}
+.stampin{animation:stamp .6s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes stamp{from{transform:scale(2.4) rotate(-20deg); opacity:0}to{transform:scale(1) rotate(-8deg); opacity:1}}
+.journey svg{width:100%; height:auto; display:block}
+.ranks{display:flex; gap:4px; margin-top:8px} .ranks div{flex:1; height:8px; border:1px solid var(--ink); background:var(--paper)}
+.ranks div.on{background:var(--ink)} .ranks div.cur{background:var(--route)}
+.menu{position:fixed; inset:0; background:rgba(33,30,25,.55); z-index:80; display:none; align-items:flex-start; justify-content:center; padding:60px 16px}
+.menu.open{display:flex; animation:enter .25s}
+.menu .panel{background:var(--paper); border:1.5px solid var(--ink); box-shadow:0 0 0 6px var(--paper), 0 0 0 7.5px var(--ink); width:min(560px,100%); padding:24px 26px; max-height:80vh; overflow:auto}
+.menu ol{list-style:none; padding:0; margin:14px 0 0; display:grid; gap:4px}
+.menu li button{width:100%; display:flex; gap:14px; align-items:center; text-align:right; background:transparent; border:0; border-bottom:1px dashed var(--ink-3); padding:9px 4px; font-size:16px}
+.menu li button:hover{background:var(--paper-2)}
+.menu li button .n{font-family:var(--mono); font-size:12px; color:var(--ink-3); width:28px}
+.menu li button.cur{font-weight:800} .menu li button.cur .n{color:var(--route)}
+.menu li button .chk{margin-right:auto; color:var(--veg); font-weight:800}
+svg{direction:ltr}
+.lbl-halo{paint-order:stroke; stroke:var(--paper); stroke-width:3.5px; stroke-linejoin:round}
+.pulse{animation:pulse 1.6s infinite} @keyframes pulse{0%{r:10; opacity:.9}100%{r:42; opacity:0}}
+.seg{cursor:pointer}
+@media (max-width:900px){
+  .screen{padding:28px 18px} .hud{grid-template-columns:1fr auto; gap:10px} .route-progress{display:none}
+  .brand .t2{display:none} .cover,.grid2,.debrief,.qcard{grid-template-columns:1fr}
+  .collar span:nth-child(2){display:none} .rank{display:none}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important; transition:none!important}}
+
+.xpfloat{direction:ltr}
+/* GIS training simulator */
+.sim{border:1.5px solid var(--ink); background:#fff; box-shadow:8px 8px 0 rgba(33,30,25,.12)}
+.simbar{display:flex; align-items:center; gap:6px; background:#2B3440; padding:6px 8px; flex-wrap:wrap; position:relative; z-index:3}
+.simsearch{display:flex; background:#fff; border-radius:3px; overflow:hidden}
+.simsearch input{border:0; padding:7px 10px; font:inherit; font-size:14px; width:210px; outline:none}
+.simsearch button{border:0; background:#E8ECF1; padding:0 11px; font-size:15px}
+.simmenu{position:relative}
+.simmenu>button{background:transparent; color:#E8ECF1; border:1px solid transparent; padding:7px 10px; font-weight:600; font-size:14px; border-radius:3px}
+.simmenu>button:hover,.simmenu.open>button{background:#3C4757; border-color:#56657A}
+.simdrop{display:none; position:absolute; top:calc(100% + 6px); right:0; background:#fff; border:1px solid #9AA6B5; box-shadow:0 8px 24px rgba(0,0,0,.25); min-width:230px; padding:6px; z-index:5}
+.simmenu.open .simdrop{display:block}
+.simdrop button{display:block; width:100%; text-align:right; border:0; background:none; padding:8px 10px; font-size:14px}
+.simdrop button:hover{background:#EEF2F6} .simdrop button.on{background:#DDE7F2; font-weight:700}
+.simdrop label{display:flex; gap:8px; align-items:center; padding:8px 10px; font-size:14px; cursor:pointer}
+.simdrop .dh{font-size:12px; color:#6B7685; padding:4px 10px 6px; border-bottom:1px solid #E2E6EB; margin-bottom:4px}
+.simtag{margin-inline-start:auto; font-family:var(--mono); font-size:11px; color:#AFC0D3; letter-spacing:.08em}
+.simview{position:relative; line-height:0; overflow:hidden; background:#EEF0EA}
+.simview svg.simsvg{width:100%; height:auto; display:block}
+.simview.dist{cursor:crosshair}
+.simstatus{display:flex; gap:16px; background:#EEF1F4; border-top:1px solid #C5CCD5; padding:5px 10px; font-family:var(--mono); font-size:12px; color:#3B4654; direction:ltr; align-items:center; min-height:30px}
+.simstatus .st-total{margin-left:auto; font-weight:600}
+.simstatus button{font:inherit; font-size:11px; border:1px solid #9AA6B5; background:#fff; padding:2px 8px}
+.g-region{transition:transform 1.1s cubic-bezier(.6,0,.3,1); transform-origin:0 0}
+.g-sheet{transition:opacity .5s}
+.chk{list-style:none; padding:0; margin:0; display:flex; flex-direction:column; gap:6px}
+.chk li{display:flex; gap:10px; align-items:flex-start; border:1.5px solid var(--ink); padding:8px 10px; background:var(--paper); font-size:15px}
+.chk li i{font-style:normal; font-family:var(--mono); font-weight:600; width:24px; height:24px; border:1.5px solid var(--ink); display:inline-flex; align-items:center; justify-content:center; flex:none}
+.chk li.cur{background:#FFF3CF} .chk li.done{background:#E2EBCB; border-color:var(--veg)} .chk li.done i{background:var(--veg); color:#fff; border-color:var(--veg)}
+.chk li small{display:block; color:var(--ink-3); font-size:13px}
+.ab{display:grid; grid-template-columns:1fr 1fr; gap:16px}
+.ab button{border:1.5px solid var(--ink); background:var(--paper); padding:8px; text-align:center; font-family:var(--serif); font-weight:900; font-size:22px; line-height:1.2; transition:transform .12s}
+.ab button svg{display:block; width:100%; margin-bottom:6px; border:1px solid var(--ink)}
+.ab button:hover{transform:translateY(-3px)} .ab button.right{background:#E2EBCB; border-color:var(--veg)} .ab button.wrong{background:#F4D3C9; border-color:var(--route)}
+.toolpick{display:flex; flex-wrap:wrap; gap:8px; margin-top:10px}
+.toolpick button{border:1.5px solid #2B3440; background:#fff; padding:9px 12px; font-weight:600; font-size:14.5px}
+.toolpick button.right{background:#E2EBCB; border-color:var(--veg)} .toolpick button.wrong{opacity:.45}
+@media (max-width:900px){ .ab{grid-template-columns:1fr} .simsearch input{width:140px} }
+</style>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#211E19"><link rel="apple-touch-icon" href="icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="ניווט">
+<script>if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js"));</script>
+</head>
+<body>
+<div class="sheet">
+  <div class="collar"><span>גיליון <b>08</b> · מהדורה דיגיטלית</span><span>סדרת ניווט טופוגרפי · ענף מפקדים</span><span>רקע 1:25,000 · שכבות לפי בחירה</span></div>
+  <header class="hud">
+    <div class="brand">
+      <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><rect x="3" y="5" width="34" height="24" rx="2" fill="#2B3440" stroke="#211E19" stroke-width="1.5"/><rect x="6" y="8" width="28" height="18" fill="#F2EAD3"/><path d="M6 20 C 12 14, 18 22, 24 15 S 32 14, 34 12" fill="none" stroke="#B77B45" stroke-width="1.4"/><path d="M6 23 C 12 18, 18 25, 24 19 S 32 18, 34 17" fill="none" stroke="#B77B45" stroke-width="1"/><path d="M10 24 L18 13 L28 19" fill="none" stroke="#C3341B" stroke-width="1.8"/><circle cx="10" cy="24" r="1.8" fill="#C3341B"/><circle cx="18" cy="13" r="1.8" fill="#C3341B"/><circle cx="28" cy="19" r="1.8" fill="#C3341B"/><rect x="14" y="30" width="12" height="2.5" fill="#211E19"/><rect x="10" y="33" width="20" height="2" fill="#211E19"/></svg>
+      <div><div class="t1">המפה שבמסך</div><div class="t2">תחנה 08 · Govmap</div></div>
+    </div>
+    <div class="route-progress" aria-hidden="true"><svg id="routeSvg"></svg></div>
+    <div class="hud-end">
+      <div class="xp" id="xpBox" title="נקודות ניסיון בסדרה"><span>XP</span><b id="xpVal">0</b></div>
+      <div class="rank" id="rankChip">טירון ניווט</div>
+      <button class="menu-btn" id="menuBtn" aria-haspopup="dialog">☰ תפריט ראשי</button>
+    </div>
+  </header>
+
+  <main id="main">
+
+  <!-- 0 COVER -->
+  <section class="screen" data-title="תדריך פתיחה">
+    <div class="cover">
+      <div>
+        <div class="kicker">סדרת ניווט טופוגרפי · תחנה 08 מתוך 09</div>
+        <h1>כל מה שלמדת,<em>על מסך אחד.</em></h1>
+        <p class="lede">מפה, קווי גובה, נחלים, תצלום אוויר ומדידת מרחקים: בתחנות הקודמות כל אחד מהם היה עזר נפרד. Govmap הוא אתר ממשלתי שמחבר את כולם, ובעזרתו מנתחים את תא השטח ובונים ציר מדויק עוד לפני היציאה.</p>
+        <div class="orders" style="margin-top:26px">
+          <svg class="stamp" width="118" height="118" viewBox="0 0 120 120" aria-hidden="true"><g fill="none" stroke="#C3341B" stroke-width="2.2" opacity=".85"><circle cx="60" cy="60" r="54"/><circle cx="60" cy="60" r="44" stroke-width="1"/></g><text x="60" y="56" text-anchor="middle" font-family="Frank Ruhl Libre" font-weight="900" font-size="19" fill="#C3341B">פקודת</text><text x="60" y="78" text-anchor="middle" font-family="Frank Ruhl Libre" font-weight="900" font-size="19" fill="#C3341B">משימה</text></svg>
+          <dl>
+            <dt>משימה</dt><dd>להכין שטח ניווט ב־Govmap: חיפוש, מפת רקע, שכבות, תצלום אוויר ומדידת מרחק. ולבחור תבליט שבולט בשטח.</dd>
+            <dt>זמן</dt><dd>כ־30 דקות · 9 קיטועים</dd>
+            <dt>ציוד</dt><dd>מדמה תרגול שבנוי כאן בתחנה. האתר האמיתי: govmap.gov.il</dd>
+            <dt>בסיום</dt><dd>מבצע "חדר תכנון" נגד השעון, תג "מתכנן דיגיטלי" ופתיחת תחנה 09.</dd>
+          </dl>
+        </div>
+        <div style="margin-top:26px; display:flex; gap:12px; align-items:center">
+          <button class="btn" data-next>מדליקים את המסך <span aria-hidden="true">←</span></button>
+          <span class="muted" style="font-size:14px" id="prevNote"></span>
+        </div>
+      </div>
+      <div><div id="coverSim" style="transform:rotate(-1deg)"></div>
+        <p class="mono muted" style="font-size:12px; margin-top:12px; text-align:center">תצלום אוויר, ועליו שכבת קווי גובה ונחלים. נסה את התפריטים.</p></div>
+    </div>
+  </section>
+
+  <!-- 1 BRIDGE -->
+  <section class="screen" data-title="חיבור לתחנות 01–06">
+    <div class="kicker">קיטוע 01 · מה כבר בכיס</div>
+    <h2>שלוש שאלות, שלוש שכבות.</h2>
+    <div class="grid2" style="grid-template-columns:1fr 1fr 1fr; gap:18px">
+      <div class="card"><span class="tag">מתחנה 01</span><p style="font-weight:700; margin-bottom:8px">במפה בקנ"מ 1:25,000, ס"מ אחד שווה ל...</p><div class="opts" id="w1"></div><div class="feedback" id="w1fb"></div></div>
+      <div class="card"><span class="tag">מתחנות 03–04</span><p style="font-weight:700; margin-bottom:8px">איזה פרט תבליט יהיה הכי קל לזהות בשטח?</p><div class="opts" id="w2"></div><div class="feedback" id="w2fb"></div></div>
+      <div class="card"><span class="tag">מתחנה 06</span><p style="font-weight:700; margin-bottom:8px">תצלום עם קווי גובה, רשת וקנ"מ מדויק נקרא...</p><div class="opts" id="w3"></div><div class="feedback" id="w3fb"></div></div>
+    </div>
+    <div class="navbar"><button class="btn ghost" data-prev>→ הקודם</button><span class="where" data-where></span><button class="btn" data-next>המשך ←</button></div>
+  </section>
+
+  <!-- 2 SETUP -->
+  <section class="screen" data-title="הכנת שטח הניווט">
+    <div class="kicker">קיטוע 02 · שלב אחרי שלב</div>
+    <h2>הכן את שטח הניווט.</h2>
+    <div class="grid2" style="grid-template-columns:1.55fr 1fr">
+      <div id="setupSim"></div>
+      <div class="stack">
+        <p style="margin:0">שטח הניווט נמצא <b>מזרחית ליישוב נווה צבר</b>. בצע את השלבים לפי הסדר, בתפריטים של המדמה.</p>
+        <ol class="chk" id="setupList"></ol>
+        <div class="feedback" id="setupFb"></div>
+      </div>
+    </div>
+    <div class="navbar"><button class="btn ghost" data-prev>→ הקודם</button><span class="where" data-where></span><button class="btn" data-next>המשך ←</button></div>
+  </section>
+
+  <!-- 3 MEASURE -->
+  <section class="screen" data-title="מדידת מרחקים">
+    <div class="kicker">קיטוע 03 · יישומים ← מרחק</div>
+    <h2>מדוד את הציר.</h2>
+    <div class="grid2" style="grid-template-columns:1.55fr 1fr">
+      <div id="measSim"></div>
+      <div class="stack">
+        <p style="margin:0">על המפה מסומן ציר של 4 מקטעים. פתח <b>יישומים ← מרחק</b>, ולחץ על נקודות הציר לפי הסדר, מ־1 עד 5. המדמה ימדוד כל מקטע, ואת הציר כולו.</p>
+        <div class="card"><span class="tag">מדידה</span><div id="measState" class="mono" style="font-size:14px">עוד לא התחלת.</div><div class="feedback" id="measFb"></div></div>
+        <div class="card" id="measQ1" style="display:none"><span class="tag">שאלה</span><p style="font-weight:700; margin:0 0 8px">מה אורך הציר כולו?</p><div class="opts" id="mq1"></div><div class="feedback" id="mq1fb"></div></div>
+        <div class="card" id="measQ2" style="display:none"><span class="tag">שאלה</span><p style="font-weight:700; margin:0 0 8px">בקצב של 4 קמ"ש, כמה זמן ייקח הציר?</p><div class="opts" id="mq2"></div><div class="feedback" id="mq2fb"></div></div>
+      </div>
+    </div>
+    <div class="navbar"><button class="btn ghost" data-prev>→ הקודם</button><span class="where" data-where></span><button class="btn" data-next>המשך ←</button></div>
+  </section>
+
+  <!-- 4 PROMINENT -->
+  <section class="screen" data-title="תבליט שבולט בשטח">
+    <div class="kicker">קיטוע 04 · מה רואים מהמסך, ומה ברגליים</div>
+    <h2>מה יבלוט בשטח?</h2>
+    <div class="grid2" style="grid-template-columns:1.5fr 1fr">
+      <div>
+        <p id="abQ" style="font-family:var(--serif); font-size:22px; font-weight:700; margin:0 0 12px"></p>
+        <div class="ab" id="abBox"></div>
+      </div>
+      <div class="stack">
+        <div class="note">על המסך כל קו נראה ברור. בשטח לא. לכן מתכננים ציר על <b>טופוגרפיה שבולטת וניתנת לזיהוי ברור</b>. שני סימנים במפה: <b>עיקולים חדים</b> בקווי הגובה, ו<b>קווי גובה צפופים</b>.</div>
+        <div class="card"><span class="tag">סבב <span id="abN">1/5</span></span><div class="rounds" id="abRounds"><i></i><i></i><i></i><i></i><i></i></div><div class="feedback" id="abFb"></div><button class="btn ghost sm" id="abNext" style="display:none; margin-top:10px">לסבב הבא ←</button></div>
+      </div>
+    </div>
+    <div class="navbar"><button class="btn ghost" data-prev>→ הקודם</button><span class="where" data-where></span><button class="btn" data-next>המשך ←</button></div>
+  </section>
+
+  <!-- 5 WHICH TOOL -->
+  <section class="screen" data-title="איזה כלי פותחים">
+    <div class="kicker">קיטוע 05 · הכלי הנכון</div>
+    <h2>מה תפתח בתפריט?</h2>
+    <div class="card" style="max-width:860px"><span class="tag">מצב <span id="tlN">1/5</span></span>
+      <div class="rounds" id="tlRounds"><i></i><i></i><i></i><i></i><i></i></div>
+      <p id="tlQ" style="font-family:var(--serif); font-size:22px; font-weight:700; margin:0"></p>
+      <div class="toolpick" id="tlPick"></div>
+      <div class="feedback" id="tlFb"></div>
+    </div>
+    <div class="navbar"><button class="btn ghost" data-prev>→ הקודם</button><span class="where" data-where></span><button class="btn" data-next>המשך ←</button></div>
+  </section>
+
+  <!-- 6 T/F -->
+  <section class="screen" data-title="נכון או לא נכון">
+    <div class="kicker">קיטוע 06 · בדיקה מהירה</div>
+    <h2>נכון או לא נכון?</h2>
+    <div class="grid2">
+      <div class="stack">
+        <div class="facts" style="grid-template-columns:1fr">
+          <div class="fact"><b>כלי עזר, לא תחליף</b><span>Govmap עוזר לנתח את תא השטח ולבנות ציר מדויק ואיכותי. את ההבנה של השטח עושה הנווט.</span></div>
+          <div class="fact"><b>הסדר</b><span>חיפוש יישוב קרוב · מפת רקע 1:25,000 · שכבות: קווי גובה ונחלים · מפת רקע: תצלום אוויר · יישומים: מרחק.</span></div>
+        </div>
+      </div>
+      <div>
+        <div class="mission-head" style="margin-bottom:8px"><span class="mono muted" id="tfN">1 / 8</span><div class="mstats"><div class="mstat"><small>רצף</small><b id="tfStreak">0</b></div></div></div>
+        <div class="tf"><div class="tfcard" id="tfCard"></div>
+          <div class="tfbtns"><button class="btn" id="tfYes" style="background:#5C7A32; border-color:#5C7A32; color:#fff">✓ נכון</button><button class="btn" id="tfNo" style="background:#C3341B; border-color:#C3341B; color:#fff">✕ לא נכון</button></div></div>
+        <div class="feedback" id="tfFb"></div>
+      </div>
+    </div>
+    <div class="navbar"><button class="btn ghost" data-prev>→ הקודם</button><span class="where" data-where></span><button class="btn" data-next>המשך ←</button></div>
+  </section>
+
+  <!-- 7 ANALYSIS -->
+  <section class="screen" data-title="ניתוח שטח על התצלום">
+    <div class="kicker">קיטוע 07 · ניתוח שטח</div>
+    <h2>קרא את השטח מהתצלום.</h2>
+    <div class="grid2" style="grid-template-columns:1.55fr 1fr">
+      <div id="anSim"></div>
+      <div class="stack">
+        <p style="margin:0">התצלום מראה את השטח כמו שהוא, והשכבה מוסיפה את התבליט. מותר להחליף רקע ולהדליק או לכבות שכבות. כדי לסמן, ודא שהכלי הפעיל הוא <b>הזזה</b> ולא מרחק.</p>
+        <div class="card"><span class="tag">משימה <span id="anN">1/3</span></span><div class="rounds" id="anRounds"><i></i><i></i><i></i></div>
+          <p id="anQ" style="font-family:var(--serif); font-size:20px; font-weight:700; margin:0"></p>
+          <div class="feedback" id="anFb"></div><button class="btn ghost sm" id="anNext" style="display:none; margin-top:10px">למשימה הבאה ←</button></div>
+      </div>
+    </div>
+    <div class="navbar"><button class="btn ghost" data-prev>→ הקודם</button><span class="where" data-where></span><button class="btn" data-next>למבצע הסיום ←</button></div>
+  </section>
+
+  <!-- 8 MISSION -->
+  <section class="screen" data-title="מבצע: חדר תכנון"><div id="missionWrap"></div></section>
+
+  <!-- 9 DEBRIEF -->
+  <section class="screen" data-title="תחקיר ומפת המסע">
+    <div class="kicker">קיטוע 09 · תחקיר אחרי ניווט</div>
+    <div class="debrief">
+      <div>
+        <h2>תחנה 08 הושלמה.</h2>
+        <div class="stars" id="stars"></div>
+        <div class="facts" style="grid-template-columns:1fr 1fr 1fr">
+          <div class="fact"><span>ניקוד במבצע</span><b class="mono" id="dScore">0</b></div>
+          <div class="fact"><span>XP בתחנה</span><b class="mono" id="dXp">0</b></div>
+          <div class="fact"><span>רצף מקסימלי</span><b class="mono" id="dStreak">0</b></div>
+        </div>
+        <div class="badge-wrap">
+          <svg id="badge" width="120" height="120" viewBox="0 0 120 120" aria-label="תג מתכנן דיגיטלי"><g transform="rotate(-8 60 60)"><circle cx="60" cy="60" r="55" fill="#2B3440" stroke="#211E19" stroke-width="2"/><rect x="24" y="30" width="72" height="48" rx="3" fill="#F2EAD3"/><path d="M24 62 C 40 48, 56 70, 72 54 S 92 50, 96 46" fill="none" stroke="#B77B45" stroke-width="2"/><path d="M24 70 C 40 58, 56 78, 72 64 S 92 60, 96 58" fill="none" stroke="#B77B45" stroke-width="1.4"/><path d="M32 72 L50 42 L78 58" fill="none" stroke="#C3341B" stroke-width="3"/><g fill="#C3341B"><circle cx="32" cy="72" r="3.5"/><circle cx="50" cy="42" r="3.5"/><circle cx="78" cy="58" r="3.5"/></g><text x="60" y="100" text-anchor="middle" font-family="Frank Ruhl Libre" font-weight="900" font-size="12.5" fill="#F2EAD3">מתכנן דיגיטלי</text><text x="60" y="20" text-anchor="middle" font-family="IBM Plex Mono" font-size="9" fill="#F08A6C" direction="rtl">תחנה 08</text></g></svg>
+          <div><b style="font-family:var(--serif); font-size:22px">תג "מתכנן דיגיטלי"</b><p class="muted" style="margin:0">נשמר אצלך בדפדפן, עם הדרגה וה־XP של כל הסדרה.</p></div>
+        </div>
+        <div class="card flat"><span class="tag">דרגה</span>
+          <div style="display:flex; justify-content:space-between; align-items:baseline"><b style="font-family:var(--serif); font-size:24px" id="dRank"></b><span class="mono muted" id="dRankNext"></span></div>
+          <div class="ranks" id="rankBar"></div></div>
+        <div class="card" style="margin-top:16px"><span class="tag">לקחים להמשך</span><ul style="margin:0; padding-right:20px" id="lessons"></ul></div>
+      </div>
+      <div>
+        <div class="kicker" style="margin-top:8px">מפת המסע</div>
+        <div class="mapframe journey"><svg id="journeySvg" viewBox="0 0 640 560"></svg></div>
+        <div class="card" style="margin-top:16px"><span class="tag">התחנה האחרונה · 09</span>
+          <h3>ניווט רכוב</h3>
+          <p style="margin:0">התחנה האחרונה בסדרה. הפעם לא ברגל: על רכב, במהירות, למרחקים ארוכים. תלמד מה משתנה בניווט רכוב, איך בונים בו ציר, ולמה ניווט אגנים מתאים לו במיוחד.</p></div>
+        <div style="display:flex; gap:10px; margin-top:16px; flex-wrap:wrap"><a class="btn" href="09-nivut-rachuv.html">לתחנה 09 ←</a><button class="btn ghost" id="retryMission">↻ לשפר ניקוד במבצע</button><button class="btn ghost" data-goto="0">לתחילת התחנה</button></div>
+      </div>
+    </div>
+  </section>
+  </main>
+</div>
+
+<div class="menu" id="menu" role="dialog" aria-modal="true" aria-label="תפריט ראשי">
+  <div class="panel">
+    <div style="display:flex; justify-content:space-between; align-items:center"><h3 style="margin:0">☰ תפריט ראשי · תחנה 08</h3><button class="btn ghost sm" id="menuClose">סגור ✕</button></div>
+    <ol id="menuList"></ol>
+    <hr class="dash">
+    <button class="btn ghost sm" id="resetAll" style="border-color:var(--route); color:var(--route)">איפוס ההתקדמות בכל הסדרה</button>
+  </div>
+</div>
+
+<script>
+/* ================= STATE ================= */
+const LESSON_ID=8, STORE_KEY='topoJourney.v1';
+const STATIONS=['יסודות השטח','מפה, קנ"מ ונ.צ','מציאת הצפון','ניתוח אגנים','בניית ציר וסיפור דרך','ניווט לילה','תצ"א ופענוח','ניווט בשטח בנוי','Govmap','ניווט רכוב'];
+const FILES=['00-yesodot-hashetach.html','01-mapa-kanam-natsatz.html','02-metziat-hatzafon.html','03-nituach-aganim.html','04-binyan-tsir.html','05-nivut-laila.html','06-tatsa-pianuach.html','07-shetach-banui.html','08-govmap.html','09-nivut-rachuv.html'];
+const RANKS=[[0,'טירון ניווט'],[250,'נווט צעיר'],[700,'נווט'],[1400,'נווט מוביל'],[2400,'מוביל ציר'],[3800,'מומחה שטח']];
+function loadStore(){ try{ return JSON.parse(localStorage.getItem(STORE_KEY))||{lessons:{},badges:[]} }catch(e){ return {lessons:{},badges:[]} } }
+function saveStore(s){ try{ localStorage.setItem(STORE_KEY,JSON.stringify(s)) }catch(e){} }
+let store=loadStore(); let sessionXP=0; const visited=new Set();
+function totalXP(){ let t=0; for(const [id,rec] of Object.entries(store.lessons)) if(+id!==LESSON_ID) t+=rec.xp||0; return t+Math.max((store.lessons[LESSON_ID]||{}).xp||0,sessionXP); }
+function rankFor(xp){ let i=0; RANKS.forEach((x,k)=>{ if(xp>=x[0]) i=k }); return {name:RANKS[i][1],idx:i,next:RANKS[i+1]} }
+function refreshHud(){ const xp=totalXP(); document.getElementById('xpVal').textContent=xp; document.getElementById('rankChip').textContent=rankFor(xp).name; }
+function award(n,elm){ if(n===0) return; const before=rankFor(totalXP()).idx; sessionXP=Math.max(0,sessionXP+n); refreshHud();
+  const box=document.getElementById('xpBox'); box.classList.remove('bump'); void box.offsetWidth; box.classList.add('bump');
+  if(elm){ const r=elm.getBoundingClientRect(); const f=document.createElement('div'); f.className='xpfloat'; f.textContent=(n>0?'+':'')+n+' XP'; if(n<0) f.style.color='#C3341B'; f.style.left=(r.left+r.width/2-30)+'px'; f.style.top=(r.top-4)+'px'; document.body.appendChild(f); setTimeout(()=>f.remove(),1200); }
+  const after=rankFor(totalXP()).idx; if(after>before) toast('קידום! הדרגה החדשה שלך: '+RANKS[after][1]); }
+function toast(msg){ const t=document.createElement('div'); t.style.cssText='position:fixed;bottom:28px;left:50%;transform:translateX(-50%);background:#211E19;color:#F2EAD3;padding:14px 22px;font-weight:700;z-index:120;border:2px solid #C3341B;font-size:16px'; t.textContent=msg; document.body.appendChild(t); setTimeout(()=>t.remove(),2800); }
+
+/* ================= TERRAIN (identical to stations 00–02) ================= */
+const MW=1000, MH=680, CELL=5, COLS=MW/CELL+1, ROWS=MH/CELL+1, M_PER_UNIT=4, NCELL=COLS*ROWS;
+function G(u,v,cx,cy,sx,sy,rot,amp){ const c=Math.cos(rot),s=Math.sin(rot),dx=u-cx,dy=v-cy; const a=(dx*c+dy*s)/sx,b=(-dx*s+dy*c)/sy; return amp*Math.exp(-(a*a+b*b)/2); }
+function H(x,y){ const u=x/MW,v=y/MH; let h=215-75*v+18*u; h+=G(u,v,.33,.36,.12,.105,0,235); h+=G(u,v,.68,.30,.10,.095,0,185); h+=G(u,v,.50,.33,.11,.045,0,55); h+=G(u,v,.22,.60,.045,.17,.5,105); h+=G(u,v,.75,.60,.045,.18,-.15,95); { const t=Math.min(1,Math.max(0,(v-.45)/.25)); h-=40*Math.exp(-((u-.49)**2)/(2*.05**2))*t*t*(3-2*t); } h+=G(u,v,.91,.80,.07,.06,0,45); h+=1.6*Math.sin(u*17+v*5)*Math.sin(v*15-u*4)+0.6*Math.sin(u*41-v*29); return h; }
+const HG=new Float32Array(NCELL); for(let j=0;j<ROWS;j++) for(let i=0;i<COLS;i++) HG[j*COLS+i]=H(i*CELL,j*CELL);
+function march(grid,cols,rows,cell,level){ const segs=[]; const g=(i,j)=>grid[j*cols+i]; for(let j=0;j<rows-1;j++) for(let i=0;i<cols-1;i++){ const a=g(i,j),b=g(i+1,j),c=g(i+1,j+1),d=g(i,j+1); const idx=(a>=level?8:0)|(b>=level?4:0)|(c>=level?2:0)|(d>=level?1:0); if(idx===0||idx===15) continue; const x=i*cell,y=j*cell; const T=[x+cell*(level-a)/(b-a),y],R=[x+cell,y+cell*(level-b)/(c-b)],B=[x+cell*(level-d)/(c-d),y+cell],L=[x,y+cell*(level-a)/(d-a)]; switch(idx){case 1:case 14:segs.push([L,B]);break;case 2:case 13:segs.push([B,R]);break;case 3:case 12:segs.push([L,R]);break;case 4:case 11:segs.push([T,R]);break;case 5:segs.push([L,T],[B,R]);break;case 6:case 9:segs.push([T,B]);break;case 7:case 8:segs.push([L,T]);break;case 10:segs.push([T,R],[L,B]);break;} } return segs; }
+const f1=n=>Math.round(n*10)/10;
+function segPath(segs){ let d=''; for(const [p,q] of segs) d+=`M${f1(p[0])} ${f1(p[1])}L${f1(q[0])} ${f1(q[1])}`; return d; }
+let hmin=1e9,hmax=-1e9; for(const h of HG){ if(h<hmin)hmin=h; if(h>hmax)hmax=h; }
+const LEVELS=[]; for(let L=Math.ceil(hmin/10)*10; L<=hmax; L+=10) LEVELS.push(L);
+const CONTOURS=LEVELS.map(L=>({L,segs:march(HG,COLS,ROWS,CELL,L)}));
+const RELIEF_D={minor:'',index:''}; CONTOURS.forEach(c=>{ const d=segPath(c.segs); if(c.L%100===0) RELIEF_D.index+=d; else RELIEF_D.minor+=d; });
+function climb(x,y,r){ let best=[x,y,H(x,y)]; for(let dx=-r;dx<=r;dx+=2) for(let dy=-r;dy<=r;dy+=2){ const h=H(x+dx,y+dy); if(h>best[2]) best=[x+dx,y+dy,h]; } return best; }
+const PEAK_A=climb(330,245,60), PEAK_B=climb(680,205,60);
+const SADDLE=(()=>{ let best=null; for(let t=0;t<=1;t+=.005){ const x=PEAK_A[0]+(PEAK_B[0]-PEAK_A[0])*t, y=PEAK_A[1]+(PEAK_B[1]-PEAK_A[1])*t, h=H(x,y); if(!best||h<best[2]) best=[x,y,h]; } return best; })();
+function grad(x,y){ return [(H(x+1,y)-H(x-1,y))/2,(H(x,y+1)-H(x,y-1))/2]; }
+const STREAM=(()=>{ let x=490,y=372; const pts=[[x,y]]; for(let k=0;k<500;k++){ const [gx,gy]=grad(x,y); const n=Math.hypot(gx,gy)||1; x-=3*gx/n; y-=3*gy/n; if(x<0||x>MW||y<0||y>MH) break; pts.push([x,y]); } return pts; })();
+const SPRING=(()=>{ const sp=STREAM[Math.min(40,STREAM.length-1)]; return [sp[0]+16, sp[1]-4]; })();
+const SHADE_URL=(()=>{ const cv=document.createElement('canvas'); cv.width=COLS; cv.height=ROWS; const ctx=cv.getContext('2d'); const img=ctx.createImageData(COLS,ROWS);
+  const L=[-0.55,-0.6,0.58]; const ln=Math.hypot(...L); L[0]/=ln; L[1]/=ln; L[2]/=ln;
+  for(let j=0;j<ROWS;j++) for(let i=0;i<COLS;i++){ const h=HG[j*COLS+i]; const hx=HG[j*COLS+Math.min(COLS-1,i+1)]-HG[j*COLS+Math.max(0,i-1)], hy=HG[Math.min(ROWS-1,j+1)*COLS+i]-HG[Math.max(0,j-1)*COLS+i];
+    const k=1/(2*CELL*M_PER_UNIT)*6; let nx=-hx*k, ny=-hy*k, nz=1; const nn=Math.hypot(nx,ny,nz); nx/=nn; ny/=nn; nz/=nn;
+    const sh=nx*L[0]+ny*L[1]+nz*L[2]; const t=(h-hmin)/(hmax-hmin); const lo=[232,228,198], hi=[241,223,186]; const f=0.80+0.26*sh; const o=(j*COLS+i)*4;
+    for(let c=0;c<3;c++) img.data[o+c]=Math.min(255,(lo[c]+(hi[c]-lo[c])*t)*f); img.data[o+3]=255; }
+  ctx.putImageData(img,0,0); return cv.toDataURL(); })();
+
+/* ================= DRAINAGE ANALYSIS (priority-flood + D8) ================= */
+const NB=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+function makeHeap(){ const h=[],p=[]; return { push(pr,v){ h.push(pr); p.push(v); let i=h.length-1; while(i>0){ const q=(i-1)>>1; if(h[q]<=h[i]) break; [h[q],h[i]]=[h[i],h[q]]; [p[q],p[i]]=[p[i],p[q]]; i=q; } },
+  pop(){ const top=[h[0],p[0]]; const lh=h.pop(), lp=p.pop(); if(h.length){ h[0]=lh; p[0]=lp; let i=0; for(;;){ const l=2*i+1,r=l+1; let m=i; if(l<h.length&&h[l]<h[m]) m=l; if(r<h.length&&h[r]<h[m]) m=r; if(m===i) break; [h[m],h[i]]=[h[i],h[m]]; [p[m],p[i]]=[p[i],p[m]]; i=m; } } return top; }, get size(){ return h.length; } }; }
+function analyze(sign){
+  const z=new Float64Array(NCELL); for(let i=0;i<NCELL;i++) z[i]=sign*HG[i];
+  const f=new Float64Array(NCELL), seen=new Uint8Array(NCELL), hp=makeHeap();
+  for(let j=0;j<ROWS;j++) for(let i=0;i<COLS;i++) if(i===0||j===0||i===COLS-1||j===ROWS-1){ const c=j*COLS+i; seen[c]=1; f[c]=z[c]; hp.push(z[c],c); }
+  while(hp.size){ const [h,c]=hp.pop(); const ci=c%COLS, cj=(c/COLS)|0; for(const [di,dj] of NB){ const ni=ci+di,nj=cj+dj; if(ni<0||nj<0||ni>=COLS||nj>=ROWS) continue; const n=nj*COLS+ni; if(seen[n]) continue; seen[n]=1; f[n]=Math.max(z[n],h+1e-4); hp.push(f[n],n); } }
+  const rcv=new Int32Array(NCELL).fill(-1);
+  for(let j=1;j<ROWS-1;j++) for(let i=1;i<COLS-1;i++){ const c=j*COLS+i; let best=-1,bs=0; for(const [di,dj] of NB){ const n=(j+dj)*COLS+i+di; const s=(f[c]-f[n])/Math.hypot(di,dj); if(s>bs){bs=s;best=n;} } rcv[c]=best; }
+  const order=Array.from({length:NCELL},(_,i)=>i).sort((a,b)=>f[b]-f[a]);
+  const acc=new Float32Array(NCELL).fill(1); for(const c of order) if(rcv[c]>=0) acc[rcv[c]]+=acc[c];
+  const out=new Int32Array(NCELL); for(let k=order.length-1;k>=0;k--){ const c=order[k]; out[c]=rcv[c]<0?c:out[rcv[c]]; }
+  return {f,rcv,acc,out,order};
+}
+const DR=analyze(1);
+const T_CH=110;
+const cxy=c=>[(c%COLS)*CELL, ((c/COLS)|0)*CELL];
+const cellAt=(x,y)=>Math.max(0,Math.min(ROWS-1,Math.round(y/CELL)))*COLS+Math.max(0,Math.min(COLS-1,Math.round(x/CELL)));
+const inside=(x,y,m)=>x>m&&x<MW-m&&y>m&&y<MH-m;
+function netPath(A,minAcc,maxAcc=Infinity){ let d=''; for(let c=0;c<NCELL;c++){ if(A.acc[c]<minAcc||A.acc[c]>=maxAcc||A.rcv[c]<0) continue; const [x0,y0]=cxy(c),[x1,y1]=cxy(A.rcv[c]); if(!inside(x0,y0,8)&&!inside(x1,y1,8)) continue; d+=`M${x0} ${y0}L${x1} ${y1}`; } return d; }
+const CH_D={thin:netPath(DR,T_CH,T_CH*10), thick:netPath(DR,T_CH*10)};
+/* major basins */
+const OUTLETS=(()=>{ const edges=[]; for(let c=0;c<NCELL;c++) if(DR.rcv[c]<0) edges.push(c); edges.sort((a,b)=>DR.acc[b]-DR.acc[a]); const top=edges.slice(0,4);
+  const main=top.reduce((b,c)=>{ const [x,y]=cxy(c); const d=Math.hypot(x-490,y-680); return !b||d<b.d?{c,d}:b; },null).c;
+  const names=['נחל אלון','ואדי הסלע','נחל השיטה']; let k=0;
+  return top.map(c=>{ const [x,y]=cxy(c); return {c,x,y,area:DR.acc[c],name:c===main?'נחל צבר':names[k++]}; }); })();
+const BASIN_COLORS=[[217,178,107],[120,165,140],[196,140,160],[140,160,205]];
+const basinOf=c=>OUTLETS.findIndex(o=>o.c===DR.out[c]);
+const BASIN_URL=(()=>{ const cv=document.createElement('canvas'); cv.width=COLS; cv.height=ROWS; const ctx=cv.getContext('2d'); const img=ctx.createImageData(COLS,ROWS);
+  for(let c=0;c<NCELL;c++){ const b=basinOf(c); const o=c*4; if(b<0){ img.data[o+3]=0; continue; } const col=BASIN_COLORS[b]; img.data[o]=col[0]; img.data[o+1]=col[1]; img.data[o+2]=col[2]; img.data[o+3]=120; }
+  ctx.putImageData(img,0,0); return cv.toDataURL(); })();
+/* hard rule: a red line never crosses a blue line. Spatial index of channel segments for intersection tests. */
+const CH_GRID=(()=>{ const g=new Map(); for(let c=0;c<NCELL;c++){ if(DR.acc[c]<T_CH||DR.rcv[c]<0) continue; const s=[...cxy(c),...cxy(DR.rcv[c])]; const k=Math.floor((s[0]+s[2])/80)+','+Math.floor((s[1]+s[3])/80); (g.get(k)||g.set(k,[]).get(k)).push(s); } return g; })();
+function segX(a,b){ const [x1,y1,x2,y2]=a,[x3,y3,x4,y4]=b; const d=(x2-x1)*(y4-y3)-(y2-y1)*(x4-x3); if(Math.abs(d)<1e-9) return false; const t=((x3-x1)*(y4-y3)-(y3-y1)*(x4-x3))/d, u=((x3-x1)*(y2-y1)-(y3-y1)*(x2-x1))/d; return t>-0.05&&t<1.05&&u>-0.05&&u<1.05; }
+function crossesStream(s){ const i=Math.floor((s[0]+s[2])/80), j=Math.floor((s[1]+s[3])/80); for(let a=-1;a<=1;a++) for(let b=-1;b<=1;b++){ const L=CH_GRID.get((i+a)+','+(j+b)); if(L&&L.some(c=>segX(s,c))) return true; } return false; }
+/* ridge lines: (1) divides between drainage basins, (2) spurs climbing from every channel split up to the crest */
+const RIDGE_HASH=new Map(); const hkey=(x,y)=>Math.floor(x/6)+','+Math.floor(y/6);
+function addRidgePt(x,y){ RIDGE_HASH.set(hkey(x,y),1); }
+function nearRidge(x,y){ const i=Math.floor(x/6), j=Math.floor(y/6); for(let a=-1;a<=1;a++) for(let b=-1;b<=1;b++) if(RIDGE_HASH.has((i+a)+','+(j+b))) return true; return false; }
+const DIVIDE_D=(()=>{ const lab=new Int16Array(NCELL); for(let c=0;c<NCELL;c++) lab[c]=DR.out[c]; let d='';
+  // smooth indicator per major basin, contour at 0.5
+  OUTLETS.forEach(o=>{ let ind=new Float32Array(NCELL); for(let c=0;c<NCELL;c++) ind[c]=DR.out[c]===o.c?1:0;
+    for(let pass=0;pass<2;pass++){ const nx=new Float32Array(NCELL); for(let j=0;j<ROWS;j++) for(let i=0;i<COLS;i++){ let s=0,n=0; for(let b=-1;b<=1;b++) for(let a=-1;a<=1;a++){ const ii=i+a,jj=j+b; if(ii<0||jj<0||ii>=COLS||jj>=ROWS) continue; s+=ind[jj*COLS+ii]; n++; } nx[j*COLS+i]=s/n; } ind=nx; }
+    for(let c=0;c<NCELL;c++){ if(DR.out[c]!==o.c||DR.acc[c]<T_CH) continue; const i=c%COLS, j=(c/COLS)|0; for(let b=-2;b<=2;b++) for(let a=-2;a<=2;a++){ const ii=i+a,jj=j+b; if(ii<0||jj<0||ii>=COLS||jj>=ROWS) continue; ind[jj*COLS+ii]=Math.max(ind[jj*COLS+ii],.9); } }
+    for(let c=0;c<NCELL;c++){ if(DR.out[c]===o.c||DR.acc[c]<T_CH) continue; const i=c%COLS, j=(c/COLS)|0; for(let b=-1;b<=1;b++) for(let a=-1;a<=1;a++){ const ii=i+a,jj=j+b; if(ii<0||jj<0||ii>=COLS||jj>=ROWS) continue; ind[jj*COLS+ii]=Math.min(ind[jj*COLS+ii],.1); } }
+    const segs=march(ind,COLS,ROWS,CELL,0.5).filter(([p,q])=>inside(p[0],p[1],6)&&inside(q[0],q[1],6)&&OUTLETS.every(oo=>Math.hypot(p[0]-oo.x,p[1]-oo.y)>40)&&!crossesStream([...p,...q])); segs.forEach(([p,q])=>{ addRidgePt(...p); addRidgePt(...q); }); d+=segPath(segs); });
+  return d; })();
+function ascend(x,y){ const pts=[[x,y]]; let h=H(x,y), stall=0; for(let k=0;k<600;k++){ const [gx,gy]=grad(x,y); const n=Math.hypot(gx,gy); if(n<1e-3) break; const nx=x+2*gx/n, ny=y+2*gy/n; if(!inside(nx,ny,6)) break; const nh=H(nx,ny); if(nh<=h){ if(++stall>5) break; } else stall=0; x=nx; y=ny; h=Math.max(h,nh); pts.push([x,y]); if(k>6&&nearRidge(x,y)) break; } return pts; }
+function smoothPts(p,w=3){ return p.map((_,i)=>{ let sx=0,sy=0,n=0; for(let k=Math.max(0,i-w);k<=Math.min(p.length-1,i+w);k++){ sx+=p[k][0]; sy+=p[k][1]; n++; } return [sx/n,sy/n]; }); }
+/* chain loose marching-squares segments into polylines */
+function chainSegs(segs){ const key=p=>Math.round(p[0]*10)+','+Math.round(p[1]*10); const adj=new Map(); segs.forEach((s,i)=>[key(s[0]),key(s[1])].forEach(k=>{ (adj.get(k)||adj.set(k,[]).get(k)).push(i); }));
+  const used=new Uint8Array(segs.length), lines=[];
+  for(let i=0;i<segs.length;i++){ if(used[i]) continue; used[i]=1; const line=[segs[i][0],segs[i][1]];
+    for(const fwd of [true,false]){ for(let g=0;g<20000;g++){ const end=fwd?line[line.length-1]:line[0]; const nb=(adj.get(key(end))||[]).find(j=>!used[j]); if(nb==null) break; used[nb]=1; const s=segs[nb]; const other=key(s[0])===key(end)?s[1]:s[0]; if(fwd) line.push(other); else line.unshift(other); } }
+    lines.push(line); } return lines; }
+/* spur ridges: for every channel split, the divide between the two branches' drainage areas */
+const SPUR_SEGS=(()=>{ const donors=Array.from({length:NCELL},()=>[]); for(let c=0;c<NCELL;c++){ const r=DR.rcv[c]; if(r>=0&&DR.acc[c]>=T_CH) donors[r].push(c); }
+  const conf=[]; for(let c=0;c<NCELL;c++){ if(donors[c].length<2) continue; const [x,y]=cxy(c); if(!inside(x,y,20)) continue; conf.push(c); }
+  const all=[]; const lab=new Int8Array(NCELL);
+  for(const c of conf){ const [d1,d2]=donors[c].sort((a,b)=>DR.acc[b]-DR.acc[a]); lab.fill(0); let i0=COLS,i1=0,j0=ROWS,j1=0;
+    for(let k=DR.order.length-1;k>=0;k--){ const x=DR.order[k]; if(x===d1) lab[x]=1; else if(x===d2) lab[x]=2; else if(DR.rcv[x]>=0) lab[x]=lab[DR.rcv[x]]; if(lab[x]){ const i=x%COLS,j=(x/COLS)|0; if(i<i0)i0=i; if(i>i1)i1=i; if(j<j0)j0=j; if(j>j1)j1=j; } }
+    i0=Math.max(0,i0-2); j0=Math.max(0,j0-2); i1=Math.min(COLS-1,i1+2); j1=Math.min(ROWS-1,j1+2); const W=i1-i0+1, Hh=j1-j0+1; if(W<3||Hh<3) continue;
+    let s1=new Float32Array(W*Hh), s2=new Float32Array(W*Hh); for(let j=0;j<Hh;j++) for(let i=0;i<W;i++){ const l=lab[(j+j0)*COLS+i+i0]; s1[j*W+i]=l===1?1:0; s2[j*W+i]=l===2?1:0; }
+    const blur=a=>{ const o=new Float32Array(W*Hh); for(let j=0;j<Hh;j++) for(let i=0;i<W;i++){ let s=0,n=0; for(let b=-1;b<=1;b++) for(let q=-1;q<=1;q++){ const ii=i+q,jj=j+b; if(ii<0||jj<0||ii>=W||jj>=Hh) continue; s+=a[jj*W+ii]; n++; } o[j*W+i]=s/n; } return o; };
+    s1=blur(s1); s2=blur(s2); const D=new Float32Array(W*Hh); for(let k=0;k<W*Hh;k++) D[k]=s1[k]-s2[k];
+    march(D,W,Hh,CELL,0).forEach(([p,q])=>{ const mi=Math.round((p[0]+q[0])/2/CELL), mj=Math.round((p[1]+q[1])/2/CELL); const k=Math.min(Hh-1,mj)*W+Math.min(W-1,mi); if(s1[k]+s2[k]<0.6) return;
+      const P=[p[0]+i0*CELL,p[1]+j0*CELL], Q=[q[0]+i0*CELL,q[1]+j0*CELL]; if(!inside(P[0],P[1],6)||!inside(Q[0],Q[1],6)) return; if(crossesStream([...P,...Q])) return; all.push([P,Q]); }); }
+  return all; })();
+const SPURS=chainSegs(SPUR_SEGS).filter(l=>l.length>4).map(l=>smoothPts(l,1));
+const DIVIDE_LINES=chainSegs((()=>{ const s=[]; DIVIDE_D.replace(/M([\d.]+) ([\d.]+)L([\d.]+) ([\d.]+)/g,(m,a,b,c,d)=>{ s.push([[+a,+b],[+c,+d]]); }); return s; })()).filter(l=>l.length>4);
+const RG_D={thin:SPURS.map(p=>'M'+p.map(q=>f1(q[0])+' '+f1(q[1])).join('L')).join(''), thick:DIVIDE_D};
+function dropPath(x,y){ let c=cellAt(x,y); const pts=[[x,y]]; let g=0; while(c>=0&&g<2000){ pts.push(cxy(c)); c=DR.rcv[c]; g++; } return pts; }
+
+
+/* ================= PHOTO ENGINE ================= */
+function rng(seed){ let s=seed>>>0; return ()=>{ s=(s+0x6D2B79F5)>>>0; let t=s; t=Math.imul(t^t>>>15,t|1); t^=t+Math.imul(t^t>>>7,t|61); return ((t^t>>>14)>>>0)/4294967296; }; }
+function makeNoise(R,gw,gh){ const W=gw+2; const g=new Float32Array(W*(gh+2)); for(let i=0;i<g.length;i++) g[i]=R(); return (x,y)=>{ const i=Math.floor(x),j=Math.floor(y),fx=x-i,fy=y-j; const sx=fx*fx*(3-2*fx), sy=fy*fy*(3-2*fy); const a=g[j*W+i],b=g[j*W+i+1],c=g[(j+1)*W+i],d=g[(j+1)*W+i+1]; return a+(b-a)*sx+(c-a)*sy+(a-b-c+d)*sx*sy; }; }
+function distSeg(p,a,b){ const vx=b[0]-a[0],vy=b[1]-a[1]; const L=vx*vx+vy*vy||1; let t=((p[0]-a[0])*vx+(p[1]-a[1])*vy)/L; t=Math.max(0,Math.min(1,t)); return Math.hypot(p[0]-a[0]-t*vx,p[1]-a[1]-t*vy); }
+function nearPoly(pts,p){ let d=1e9; for(let i=1;i<pts.length;i++) d=Math.min(d,distSeg(p,pts[i-1],pts[i])); return d; }
+function inBox(o,p,pad=0){ return p[0]>=o.x-pad&&p[0]<=o.x+o.w+pad&&p[1]>=o.y-pad&&p[1]<=o.y+o.h+pad; }
+const ROAD_D='M1000 600 C 860 585, 760 650, 600 640 S 330 655, 160 620 S 40 600, 0 612';
+const FOREST_D='M560 70 C 620 40, 720 55, 760 95 C 790 130, 740 160, 690 150 C 640 140, 600 150, 575 125 C 555 105, 545 85, 560 70Z';
+const RUINS=[[860,500],[878,512],[896,498],[912,522],[870,532],[890,540],[930,505],[845,520],[905,548],[925,535],[952,520],[880,480]];
+
+/* --- the whole sheet, as a vertical photo (sun from the south-east, 07:42) --- */
+const AERIAL=(()=>{ const S=1.5, W=MW*S, Hh=MH*S; const cv=document.createElement('canvas'); cv.width=W; cv.height=Hh; const c=cv.getContext('2d'); const img=c.createImageData(W,Hh); const R=rng(6);
+  const Ls=[0.55,0.6,0.58]; const ln=Math.hypot(...Ls); const SH=new Float32Array(NCELL);
+  for(let j=0;j<ROWS;j++) for(let i=0;i<COLS;i++){ const hx=HG[j*COLS+Math.min(COLS-1,i+1)]-HG[j*COLS+Math.max(0,i-1)], hy=HG[Math.min(ROWS-1,j+1)*COLS+i]-HG[Math.max(0,j-1)*COLS+i]; const k=1/(2*CELL*M_PER_UNIT)*6; const nx=-hx*k,ny=-hy*k,nz=1; const nn=Math.hypot(nx,ny,nz); SH[j*COLS+i]=(nx*Ls[0]+ny*Ls[1]+nz*Ls[2])/nn/ln; }
+  const bil=(A,u,v)=>{ const i=Math.max(0,Math.min(COLS-2,Math.floor(u))), j=Math.max(0,Math.min(ROWS-2,Math.floor(v))), fx=Math.min(1,u-i), fy=Math.min(1,v-j); const a=A[j*COLS+i],b=A[j*COLS+i+1],cc=A[(j+1)*COLS+i],d=A[(j+1)*COLS+i+1]; return a+(b-a)*fx+(cc-a)*fy+(a-b-cc+d)*fx*fy; };
+  const n1=makeNoise(R,Math.ceil(W/14)+1,Math.ceil(Hh/14)+1), n2=makeNoise(R,Math.ceil(W/5)+1,Math.ceil(Hh/5)+1);
+  for(let y=0;y<Hh;y++) for(let x=0;x<W;x++){ const u=x/S/CELL, v=y/S/CELL; const h=bil(HG,u,v), sh=bil(SH,u,v); const t=(h-hmin)/(hmax-hmin);
+    let r=172+46*t, g=156+42*t, b=120+40*t; const a=n1(x/14,y/14), q=n2(x/5,y/5); const scrub=Math.max(0,Math.min(1,(a*.45+q*.55-.6)*2.6))*.75;
+    r+=(112-r)*scrub*.8; g+=(108-g)*scrub*.8; b+=(76-b)*scrub*.8; const f=.8+.3*sh; const gr=(R()-.5)*16; const o=(y*W+x)*4;
+    img.data[o]=r*f+gr; img.data[o+1]=g*f+gr; img.data[o+2]=b*f+gr; img.data[o+3]=255; }
+  c.putImageData(img,0,0); c.scale(S,S); c.lineCap='round'; c.lineJoin='round';
+  const roadP=new Path2D(ROAD_D), forestP=new Path2D(FOREST_D);
+  const okSpot=(x,y,w,hh)=>{ for(const [px,py] of [[x,y],[x+w,y],[x,y+hh],[x+w,y+hh],[x+w/2,y+hh/2],[x+w/2,y],[x+w/2,y+hh]]){ if(px<6||py<6||px>MW-6||py>MH-6) return false; if(DR.acc[cellAt(px,py)]>=T_CH*.3) return false; if(Math.hypot(...grad(px,py))>.75) return false; c.lineWidth=18; if(c.isPointInStroke(roadP,px*S,py*S)) return false; if(c.isPointInPath(forestP,px*S,py*S)) return false; if(px>820&&py>455&&py<575) return false; } return true; };
+  const placed=[]; const FC=['#B5A374','#A39F68','#C4B48A','#8D9A5B','#BBA078','#9DA36A'];
+  for(let k=0;k<900&&placed.length<16;k++){ const w=28+R()*34, hh=18+R()*26, x=R()*(MW-w), y=300+R()*(MH-300-hh); if(placed.some(p=>x<p[0]+p[2]+4&&x+w>p[0]-4&&y<p[1]+p[3]+4&&y+hh>p[1]-4)) continue; if(!okSpot(x,y,w,hh)) continue; placed.push([x,y,w,hh]);
+    const orchard=placed.length%4===0; c.save(); c.beginPath(); c.rect(x,y,w,hh); c.clip(); c.fillStyle=orchard?'#C9B78F':FC[placed.length%FC.length]; c.globalAlpha=.88; c.fillRect(x,y,w,hh); c.globalAlpha=1;
+    if(orchard){ for(let xx=x+2;xx<x+w;xx+=3.2) for(let yy=y+2;yy<y+hh;yy+=3){ c.fillStyle='rgba(50,44,30,.45)'; c.beginPath(); c.arc(xx-.5,yy-.5,1.1,0,7); c.fill(); c.fillStyle='#5D6B35'; c.beginPath(); c.arc(xx,yy,1.1,0,7); c.fill(); } }
+    else { c.strokeStyle='rgba(80,66,40,.28)'; c.lineWidth=.6; const vert=R()<.5; for(let s=0;s<Math.max(w,hh);s+=1.6){ c.beginPath(); if(vert){ c.moveTo(x+s,y); c.lineTo(x+s,y+hh); } else { c.moveTo(x,y+s); c.lineTo(x+w,y+s); } c.stroke(); } }
+    c.restore(); c.strokeStyle='rgba(70,60,40,.35)'; c.lineWidth=.6; c.strokeRect(x,y,w,hh); }
+  c.strokeStyle='rgba(84,72,46,.35)'; c.lineWidth=6.5; c.stroke(new Path2D(CH_D.thick)); c.strokeStyle='#E4DCC8'; c.lineWidth=4; c.stroke(new Path2D(CH_D.thick)); c.strokeStyle='#D6CBB0'; c.lineWidth=1.8; c.stroke(new Path2D(CH_D.thin));
+  for(let k=0;k<4200;k++){ const x=545+R()*250, y=35+R()*130; if(!c.isPointInPath(forestP,x*S,y*S)) continue; const r=.9+R()*1.1; c.fillStyle='rgba(30,30,18,.5)'; c.beginPath(); c.arc(x-r*.9,y-r*.9,r,0,7); c.fill(); c.fillStyle=R()<.5?'#47552B':'#56653A'; c.beginPath(); c.arc(x,y,r,0,7); c.fill(); }
+  ['M880 592 C 885 570, 878 548, 884 528','M600 642 C 592 590, 560 520, 548 450 S 540 330, 530 225','M160 622 C 190 560, 230 500, 300 450','M330 650 C 360 600, 420 590, 470 560'].forEach(d=>{ c.strokeStyle='#E8DFC8'; c.lineWidth=1.6; c.stroke(new Path2D(d)); });
+  c.strokeStyle='#6E6A64'; c.lineWidth=5.6; c.stroke(roadP); c.strokeStyle='#4F4C48'; c.lineWidth=4.4; c.stroke(roadP); c.setLineDash([3,3]); c.strokeStyle='rgba(240,236,224,.8)'; c.lineWidth=.35; c.stroke(roadP); c.setLineDash([]);
+  RUINS.forEach(([x,y],k)=>{ const w=9+(k%3)*2, h=7+(k%2)*3; c.save(); c.translate(x,y); c.rotate(((k*17)%30-15)*Math.PI/180); c.fillStyle='rgba(40,34,24,.6)'; c.fillRect(-2.2,-2.2,w,h); c.fillStyle=k%3?'#E6DFD0':'#D9D1C0'; c.fillRect(0,0,w,h); c.strokeStyle='#A89F8C'; c.lineWidth=.5; c.strokeRect(.3,.3,w-.6,h-.6); c.restore(); });
+  for(let k=0;k<70;k++){ const x=830+R()*140, y=470+R()*95; const r=1+R()*.9; c.fillStyle='rgba(30,30,18,.45)'; c.beginPath(); c.arc(x-1,y-1,r,0,7); c.fill(); c.fillStyle='#5A6836'; c.beginPath(); c.arc(x,y,r,0,7); c.fill(); }
+  return {url:cv.toDataURL('image/jpeg',.86)}; })();
+
+
+
+/* ================= MAP BUILDER ================= */
+const NS='http://www.w3.org/2000/svg';
+function el(tag,attrs={},parent){ const e=document.createElementNS(NS,tag); for(const k in attrs) e.setAttribute(k,attrs[k]); if(parent) parent.appendChild(e); return e; }
+function svgPt(svg,evt){ const p=svg.createSVGPoint(); p.x=evt.clientX; p.y=evt.clientY; return p.matrixTransform(svg.getScreenCTM().inverse()); }
+const NSS={'vector-effect':'non-scaling-stroke'};
+function contourLabels(g,anchors){ CONTOURS.filter(c=>c.L%50===0).forEach(c=>{ anchors.forEach(an=>{ let best=null,bd=1e9; for(const [p,q] of c.segs){ const mx=(p[0]+q[0])/2,my=(p[1]+q[1])/2; const d=Math.hypot(mx-an[0],my-an[1]); if(d<bd){bd=d; best=[mx,my,p,q];} } if(!best||bd>70) return;
+  let ang=Math.atan2(best[3][1]-best[2][1],best[3][0]-best[2][0])*180/Math.PI; if(ang>90)ang-=180; if(ang<-90)ang+=180;
+  const t=el('text',{x:f1(best[0]),y:f1(best[1]),transform:`rotate(${f1(ang)} ${f1(best[0])} ${f1(best[1])})`,'text-anchor':'middle','dominant-baseline':'middle','font-family':'IBM Plex Mono','font-size':c.L%100===0?15:12,'font-weight':c.L%100===0?600:400,fill:'#8A4E20',class:'lbl-halo'},g); t.textContent=c.L; }); }); }
+function buildMap(svg,opts={}){
+  const o=Object.assign({shade:true,cover:true,grid:false,labels:true,heights:true,names:true,basins:false,ridges:false,chans:false},opts);
+  svg.innerHTML=''; const L={};
+  L.shade=el('g',{},svg); if(o.shade) el('image',{href:SHADE_URL,x:0,y:0,width:MW,height:MH,preserveAspectRatio:'none'},L.shade);
+  L.basins=el('g',{},svg); el('image',{href:BASIN_URL,x:0,y:0,width:MW,height:MH,preserveAspectRatio:'none',style:'image-rendering:pixelated'},L.basins);
+  L.relief=el('g',{},svg);
+  el('path',{d:RELIEF_D.minor,fill:'none',stroke:'#B77B45','stroke-width':1,'stroke-linecap':'round',opacity:.9,...NSS},L.relief);
+  el('path',{d:RELIEF_D.index,fill:'none',stroke:'#8A4E20','stroke-width':2.1,'stroke-linecap':'round',...NSS},L.relief);
+  if(o.labels) contourLabels(L.relief,[[150,470],[560,120],[860,330],[420,600]]);
+  L.cover=el('g',{},svg);
+  if(o.cover){
+    el('path',{d:'M560 70 C 620 40, 720 55, 760 95 C 790 130, 740 160, 690 150 C 640 140, 600 150, 575 125 C 555 105, 545 85, 560 70Z',fill:'#A9BC7E',opacity:.45,stroke:'#5C7A32','stroke-width':1},L.cover);
+    el('path',{d:'M'+STREAM.map(p=>f1(p[0])+' '+f1(p[1])).join('L'),fill:'none',stroke:'#2C6A93','stroke-width':2.2,'stroke-dasharray':'9 4 2 4','stroke-linecap':'round',...NSS},L.cover);
+    el('circle',{cx:SPRING[0],cy:SPRING[1],r:6,fill:'#fff',stroke:'#2C6A93','stroke-width':2},L.cover);
+    const road='M1000 600 C 860 585, 760 650, 600 640 S 330 655, 160 620 S 40 600, 0 612';
+    el('path',{d:road,fill:'none',stroke:'#211E19','stroke-width':6},L.cover); el('path',{d:road,fill:'none',stroke:'#D46A3A','stroke-width':3.6},L.cover);
+    [[860,500],[878,512],[896,498],[912,522],[870,532],[890,540],[930,505],[845,520],[905,548],[925,535],[952,520],[880,480]].forEach(([x,y],k)=>el('rect',{x,y,width:9+(k%3)*2,height:7+(k%2)*3,fill:'#211E19',transform:`rotate(${(k*17)%30-15} ${x} ${y})`},L.cover));
+  }
+  L.chans=el('g',{},svg); el('path',{d:CH_D.thin,fill:'none',stroke:'#3F86C6','stroke-width':1.8,'stroke-linecap':'round',...NSS},L.chans); el('path',{d:CH_D.thick,fill:'none',stroke:'#1F5F9A','stroke-width':3.4,'stroke-linecap':'round',...NSS},L.chans);
+  L.ridges=el('g',{},svg); el('path',{d:RG_D.thin,fill:'none',stroke:'#D2553E','stroke-width':1.8,'stroke-linecap':'round',...NSS},L.ridges); el('path',{d:RG_D.thick,fill:'none',stroke:'#C3341B','stroke-width':3.4,'stroke-linecap':'round',...NSS},L.ridges);
+  if(o.names){ const nm=(x,y,t,s=17,c='#211E19',w=700,st='normal')=>{ const e=el('text',{x,y,'text-anchor':'middle','font-family':'Frank Ruhl Libre','font-size':s,'font-weight':w,fill:c,'font-style':st,class:'lbl-halo'},L.cover); e.textContent=t; };
+    nm(PEAK_A[0],PEAK_A[1]-26,'כיפת אורן'); nm(PEAK_B[0]+4,PEAK_B[1]-26,'גבעת סלע'); const sp=STREAM[Math.min(70,STREAM.length-1)]; nm(sp[0]+70,sp[1]+8,'נחל צבר',17,'#2C6A93',700,'italic'); nm(900,470,'ח\' אל־באדיה',14); }
+  if(o.heights){ [PEAK_A,PEAK_B,SADDLE].forEach(p=>{ el('circle',{cx:p[0],cy:p[1],r:3.2,fill:'#211E19'},L.relief); const t=el('text',{x:p[0]+8,y:p[1]+16,'font-family':'IBM Plex Mono','font-size':14,'font-weight':600,fill:'#211E19',class:'lbl-halo'},L.relief); t.textContent=Math.round(p[2]); }); }
+  L.grid=el('g',{},svg);
+  if(o.grid){ for(let x=0;x<=MW;x+=250) el('line',{x1:x,y1:0,x2:x,y2:MH,stroke:'#3F6A8F','stroke-width':1.1,opacity:.7,...NSS},L.grid); for(let y=30;y<=MH;y+=250) el('line',{x1:0,y1:y,x2:MW,y2:y,stroke:'#3F6A8F','stroke-width':1.1,opacity:.7,...NSS},L.grid); }
+  L.basins.style.display=o.basins?'':'none'; L.ridges.style.display=o.ridges?'':'none'; L.chans.style.display=o.chans?'':'none';
+  const na=el('g',{transform:'translate(960 640)'},svg); el('path',{d:'M0 -26 L7 6 L0 0 L-7 6Z',fill:'#211E19'},na);
+  const nt=el('text',{x:0,y:-32,'text-anchor':'middle','font-family':'Frank Ruhl Libre','font-weight':900,'font-size':16,fill:'#211E19',class:'lbl-halo'},na); nt.textContent='צ';
+  L.overlay=el('g',{},svg); return L;
+}
+function pinRing(g,x,y,col='#C3341B'){ el('circle',{cx:x,cy:y,r:10,fill:'none',stroke:col,'stroke-width':3,class:'pulse'},g); el('circle',{cx:x,cy:y,r:7,fill:col,stroke:'#F2EAD3','stroke-width':2.5},g); }
+function animDrop(g,pts,col='#1F5F9A'){ const d='M'+pts.map(p=>f1(p[0])+' '+f1(p[1])).join('L'); const halo=el('path',{d,fill:'none',stroke:'#F2EAD3','stroke-width':6,'stroke-linecap':'round','stroke-linejoin':'round'},g); const p=el('path',{d,fill:'none',stroke:col,'stroke-width':3,'stroke-linecap':'round','stroke-linejoin':'round'},g);
+  const len=p.getTotalLength(); [p,halo].forEach(q=>{ q.style.strokeDasharray=len; q.style.strokeDashoffset=len; q.style.transition=`stroke-dashoffset ${Math.min(2.2,.5+len/700)}s ease-in`; }); requestAnimationFrame(()=>requestAnimationFrame(()=>{ p.style.strokeDashoffset=0; halo.style.strokeDashoffset=0; }));
+  const s=pts[0]; el('circle',{cx:s[0],cy:s[1],r:6,fill:col,stroke:'#F2EAD3','stroke-width':2},g); }
+function outletMarker(g,o,label,col='#211E19'){ const ix=Math.max(24,Math.min(976,o.x)), iy=Math.max(24,Math.min(656,o.y)); const gg=el('g',{transform:`translate(${ix} ${iy})`,class:'seg'},g);
+  el('circle',{r:17,fill:col,stroke:'#F2EAD3','stroke-width':3},gg); const t=el('text',{y:6,'text-anchor':'middle','font-family':'Frank Ruhl Libre','font-weight':900,'font-size':18,fill:'#fff'},gg); t.textContent=label; return gg; }
+
+
+/* ================= UI HELPERS ================= */
+const HEB=['א','ב','ג','ד','ה'];
+function shuffle(a){ a=a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function mcq(container,fbEl,q,onDone){ container.innerHTML=''; let tries=0; const order=q.noShuffle?q.options.map((_,i)=>i):shuffle(q.options.map((_,i)=>i));
+  order.forEach((oi,k)=>{ const b=document.createElement('button'); b.className='opt'; b.innerHTML=`<span class="ltr">${HEB[k]}</span><span>${q.options[oi]}</span>`;
+    b.onclick=()=>{ tries++; if(oi===q.correct){ b.classList.add('right'); container.querySelectorAll('.opt').forEach(x=>x.classList.add('locked')); fbEl.className='feedback show good'; fbEl.innerHTML=`<b class="h">${tries===1?'בול.':'נכון, בניסיון השני.'}</b>${q.explain}`; award(tries===1?20:8,b); onDone&&onDone(tries===1); }
+      else { b.classList.add('wrong','locked'); fbEl.className='feedback show bad'; fbEl.innerHTML=`<b class="h">לא בדיוק.</b>${q.hints&&q.hints[oi]?q.hints[oi]:'נסה שוב.'}`; } }; container.appendChild(b); }); }
+
+/* ================= SCREENS ================= */
+const screens=[...document.querySelectorAll('.screen')]; let cur=0; const inits={}; const MISSION_IDX=8, DEBRIEF_IDX=9;
+function go(i){ i=Math.max(0,Math.min(screens.length-1,i)); screens[cur].classList.remove('active'); cur=i; screens[cur].classList.add('active'); visited.add(i);
+  if(inits[i]&&!inits[i].done){ inits[i](); inits[i].done=true; } if(inits[i]&&inits[i].onShow) inits[i].onShow();
+  document.querySelectorAll('[data-where]').forEach(w=>w.textContent=`קיטוע ${String(cur).padStart(2,'0')} / ${screens.length-1}`); drawRoute(); window.scrollTo({top:0,behavior:'smooth'}); }
+document.addEventListener('click',e=>{ const t=e.target.closest('[data-next],[data-prev],[data-goto]'); if(!t) return; if(t.hasAttribute('data-next')) go(cur+1); else if(t.hasAttribute('data-prev')) go(cur-1); else go(+t.getAttribute('data-goto')); });
+document.addEventListener('keydown',e=>{ if(document.getElementById('menu').classList.contains('open')){ if(e.key==='Escape') closeMenu(); return; } if(e.target.matches('input,textarea')) return; if(e.key==='Enter'&&!e.target.closest('button')&&cur!==MISSION_IDX) go(cur+1); });
+function drawRoute(){ const svg=document.getElementById('routeSvg'); const w=svg.clientWidth||600; const n=screens.length; svg.setAttribute('viewBox',`0 0 ${w} 34`); svg.innerHTML='';
+  const pad=14, xs=k=>w-pad-(w-2*pad)*k/(n-1), y=k=>17+Math.sin(k*1.3)*6;
+  let d=`M${xs(0)} ${y(0)}`; for(let k=1;k<n;k++) d+=` L${xs(k)} ${y(k)}`; el('path',{d,fill:'none',stroke:'#7A705F','stroke-width':1.5,'stroke-dasharray':'5 4'},svg);
+  let dd=`M${xs(0)} ${y(0)}`; for(let k=1;k<=cur;k++) dd+=` L${xs(k)} ${y(k)}`; el('path',{d:dd,fill:'none',stroke:'#C3341B','stroke-width':2.5},svg);
+  for(let k=0;k<n;k++){ if(k===cur) el('path',{d:`M${xs(k)} ${y(k)-9} L${xs(k)+8} ${y(k)+6} L${xs(k)-8} ${y(k)+6}Z`,fill:'#C3341B',stroke:'#211E19','stroke-width':1.2},svg); else el('circle',{cx:xs(k),cy:y(k),r:k===n-1?6:4.2,fill:visited.has(k)?'#211E19':'#F2EAD3',stroke:'#211E19','stroke-width':1.4},svg); } }
+window.addEventListener('resize',drawRoute);
+const menu=document.getElementById('menu');
+function openMenu(){ const ol=document.getElementById('menuList'); ol.innerHTML=''; screens.forEach((s,i)=>{ const li=document.createElement('li'); const b=document.createElement('button'); if(i===cur) b.className='cur'; b.innerHTML=`<span class="n">${String(i).padStart(2,'0')}</span><span>${s.dataset.title}</span>${visited.has(i)&&i!==cur?'<span class="chk">✓</span>':''}`; b.onclick=()=>{ closeMenu(); go(i); }; li.appendChild(b); ol.appendChild(li); }); menu.classList.add('open'); ol.querySelector('button').focus(); }
+function closeMenu(){ menu.classList.remove('open'); document.getElementById('menuBtn').focus(); }
+document.getElementById('menuBtn').onclick=openMenu; document.getElementById('menuClose').onclick=closeMenu; menu.addEventListener('click',e=>{ if(e.target===menu) closeMenu(); });
+document.getElementById('resetAll').onclick=()=>{ if(confirm('לאפס את ההתקדמות, ה־XP והתגים בכל תחנות הסדרה?')){ localStorage.removeItem(STORE_KEY); store=loadStore(); sessionXP=0; refreshHud(); closeMenu(); toast('ההתקדמות אופסה'); } };
+
+
+/* ================= GIS TRAINING SIMULATOR ================= */
+const REGION=[{n:'נווה צבר',x:300,y:360},{n:'כרמי אורן',x:560,y:150},{n:'מצפה סלע',x:720,y:540},{n:'עין חצב',x:140,y:580},{n:'גבעות הרוח',x:840,y:250}];
+const SHEET_R={x:360,y:290,w:200,h:136}, ZOOM=5;
+const M_U=M_PER_UNIT;
+function regionSVG(){ const R=rng(31); let s=`<rect width="1000" height="680" fill="#EEF0EA"/>`;
+  s+=`<path d="M0 470 C 200 440, 280 400, 300 360 S 420 330, 560 150 M300 360 C 380 380, 470 400, 560 430 S 690 520, 720 540 M140 580 C 200 520, 250 420, 300 360 M560 150 C 650 170, 780 210, 840 250 S 960 300, 1000 330 M720 540 C 820 500, 900 420, 1000 400" fill="none" stroke="#D9D2C2" stroke-width="9" stroke-linecap="round"/><path d="M0 470 C 200 440, 280 400, 300 360 S 420 330, 560 150 M300 360 C 380 380, 470 400, 560 430 S 690 520, 720 540 M140 580 C 200 520, 250 420, 300 360 M560 150 C 650 170, 780 210, 840 250 S 960 300, 1000 330 M720 540 C 820 500, 900 420, 1000 400" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/>`;
+  s+=`<path d="M600 40 C 700 20, 800 60, 820 120 C 760 150, 680 120, 600 100Z" fill="#DCE6C8"/><path d="M80 120 C 160 100, 220 160, 180 230 C 120 240, 70 190, 80 120Z" fill="#DCE6C8"/>`;
+  REGION.forEach(p=>{ for(let k=0;k<14;k++){ const a=R()*6.28, r=6+R()*22; s+=`<rect x="${f1(p.x+Math.cos(a)*r-3)}" y="${f1(p.y+Math.sin(a)*r-3)}" width="6" height="6" fill="#C9BFAE"/>`; } s+=`<circle cx="${p.x}" cy="${p.y}" r="5" fill="#5B6676"/><text x="${p.x}" y="${p.y-34}" text-anchor="middle" font-family="Heebo" font-weight="700" font-size="18" fill="#3B4654" class="lbl-halo">${p.n}</text>`; });
+  s+=`<rect class="sheetRect" x="${SHEET_R.x}" y="${SHEET_R.y}" width="${SHEET_R.w}" height="${SHEET_R.h}" fill="rgba(195,52,27,.08)" stroke="#C3341B" stroke-width="2.5" stroke-dasharray="8 5" opacity="0"/>`;
+  return s; }
+function streetSVG(){ let s=`<rect width="1000" height="680" fill="#F4F1EA"/><path d="${FOREST_D}" fill="#DCE6C8"/><path d="${ROAD_D}" fill="none" stroke="#D9D2C2" stroke-width="10"/><path d="${ROAD_D}" fill="none" stroke="#fff" stroke-width="7"/>`;
+  RUINS.forEach(([x,y],k)=>{ s+=`<rect x="${x}" y="${y}" width="${9+(k%3)*2}" height="${7+(k%2)*3}" fill="#D3CBBB"/>`; });
+  s+=`<g font-family="Heebo" font-weight="700" fill="#3B4654" text-anchor="middle"><text x="900" y="470" font-size="15" class="lbl-halo">ח' אל־באדיה</text><text x="680" y="105" font-size="14" fill="#5C7A32" class="lbl-halo">יער</text><text x="70" y="596" font-size="15" class="lbl-halo">← נווה צבר</text><text x="860" y="588" font-size="12" fill="#8A8F96" class="lbl-halo">כביש 3</text></g>`; return s; }
+function makeSim(host,o={}){
+  host.innerHTML=`<div class="sim"><div class="simbar"><div class="simsearch"><input placeholder="חיפוש יישוב" aria-label="חיפוש יישוב"><button data-a="search" title="חיפוש">🔍</button></div>
+    <div class="simmenu"><button data-m="bg">מפות רקע ▾</button><div class="simdrop"><div class="dh">מפת רקע</div><button data-bg="street">מפה בסיסית</button><button data-bg="topo">מפה טופוגרפית 1:25,000</button><button data-bg="aerial">תצלום אוויר</button></div></div>
+    <div class="simmenu"><button data-m="ly">שכבות ▾</button><div class="simdrop"><div class="dh">שכבות מידע נוספות</div><label><input type="checkbox" data-ly="relief"> קווי גובה ונחלים</label><label><input type="checkbox" data-ly="grid"> רשת קואורדינטות</label></div></div>
+    <div class="simmenu"><button data-m="app">יישומים ▾</button><div class="simdrop"><div class="dh">יישומים</div><button data-tool="dist">📏 מרחק</button><button data-tool="none">✋ הזזה וסימון</button></div></div>
+    <span class="simtag">מדמה תרגול</span></div>
+    <div class="simview"><svg class="simsvg" viewBox="0 0 1000 680"><g class="g-region">${regionSVG()}</g><g class="g-sheet"><svg class="bg-street" x="0" y="0" width="1000" height="680" viewBox="0 0 1000 680">${streetSVG()}</svg><svg class="bg-topo" x="0" y="0" width="1000" height="680" viewBox="0 0 1000 680"></svg><image class="bg-aerial" href="${AERIAL.url}" width="1000" height="680"/>
+      <g class="ly-relief"><path d="${RELIEF_D.minor}" fill="none" stroke="#F0A85A" stroke-width="1" opacity=".85" vector-effect="non-scaling-stroke"/><path d="${RELIEF_D.index}" fill="none" stroke="#E07F2A" stroke-width="2" vector-effect="non-scaling-stroke"/><path d="${CH_D.thin}" fill="none" stroke="#4FA8EE" stroke-width="1.6" vector-effect="non-scaling-stroke"/><path d="${CH_D.thick}" fill="none" stroke="#1F7FD6" stroke-width="3" vector-effect="non-scaling-stroke"/></g>
+      <g class="ly-grid">${[250,500,750].map(x=>`<line x1="${x}" y1="0" x2="${x}" y2="680" stroke="#3F6A8F" stroke-width="1.2"/>`).join('')}${[180,430].map(y=>`<line x1="0" y1="${y}" x2="1000" y2="${y}" stroke="#3F6A8F" stroke-width="1.2"/>`).join('')}</g>
+      <g class="ov"></g><g class="meas"></g></g></svg></div>
+    <div class="simstatus"><span class="st-scale">1:25,000</span><span class="st-xy">—</span><span class="st-mode"></span><span class="st-total"></span></div></div>`;
+  const q=s=>host.querySelector(s); const svg=q('.simsvg'), view=q('.simview'), regionG=q('.g-region'), sheetG=q('.g-sheet'), meas=q('.meas');
+  buildMap(q('.bg-topo'),{labels:true});
+  const S={bg:o.bg||'street', ly:{relief:!!o.relief,grid:false}, tool:'none', view:o.view||'sheet', pts:[]}; const subs=[]; const emit=ev=>subs.forEach(f=>f(ev,S));
+  const closeMenus=()=>host.querySelectorAll('.simmenu').forEach(x=>x.classList.remove('open'));
+  const apply=()=>{ ['street','topo','aerial'].forEach(b=>{ q('.bg-'+b).style.display=S.bg===b?'':'none'; }); q('.ly-relief').style.display=S.ly.relief?'':'none'; q('.ly-grid').style.display=S.ly.grid?'':'none';
+    host.querySelectorAll('[data-bg]').forEach(b=>b.classList.toggle('on',b.dataset.bg===S.bg)); host.querySelectorAll('[data-ly]').forEach(c=>c.checked=!!S.ly[c.dataset.ly]); host.querySelectorAll('[data-tool]').forEach(b=>b.classList.toggle('on',b.dataset.tool===S.tool));
+    regionG.style.display=S.view==='region'?'':'none'; sheetG.style.display=S.view==='sheet'?'':'none'; view.classList.toggle('dist',S.tool==='dist');
+    q('.st-mode').textContent=S.view==='region'?'מבט אזורי':S.tool==='dist'?'כלי: מרחק':'כלי: הזזה'; q('.st-scale').textContent=S.view==='region'?'1:250,000':'1:25,000'; drawMeas(); };
+  const drawMeas=()=>{ const P=S.pts; let s=''; if(P.length){ s+=`<path d="M${P.map(p=>f1(p[0])+' '+f1(p[1])).join('L')}" fill="none" stroke="#fff" stroke-width="6" stroke-linejoin="round"/><path d="M${P.map(p=>f1(p[0])+' '+f1(p[1])).join('L')}" fill="none" stroke="#1E5BB8" stroke-width="3" stroke-linejoin="round"/>`;
+      for(let i=1;i<P.length;i++){ const d=Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1])*M_U; const mx=(P[i][0]+P[i-1][0])/2, my=(P[i][1]+P[i-1][1])/2; s+=`<g transform="translate(${f1(mx)} ${f1(my)})"><rect x="-36" y="-12" width="72" height="22" rx="3" fill="#1E5BB8"/><text y="4" text-anchor="middle" font-family="IBM Plex Mono" font-size="13" font-weight="600" fill="#fff">${Math.round(d)} m</text></g>`; }
+      P.forEach(p=>s+=`<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="5" fill="#fff" stroke="#1E5BB8" stroke-width="3"/>`); }
+    meas.innerHTML=s; const tot=S.pts.length>1?S.pts.reduce((a,p,i)=>i?a+Math.hypot(p[0]-S.pts[i-1][0],p[1]-S.pts[i-1][1])*M_U:0,0):0;
+    q('.st-total').innerHTML=S.tool==='dist'?`total ${tot>=1000?(tot/1000).toFixed(2)+' km':Math.round(tot)+' m'} <button class="st-clear">clear</button>`:''; const cb=q('.st-clear'); if(cb) cb.onclick=e=>{ e.stopPropagation(); S.pts=[]; apply(); emit({type:'measure'}); }; };
+  host.querySelectorAll('.simmenu>button').forEach(b=>b.onclick=e=>{ e.stopPropagation(); const m=b.parentNode, was=m.classList.contains('open'); closeMenus(); if(!was) m.classList.add('open'); });
+  document.addEventListener('click',e=>{ if(!host.contains(e.target)) closeMenus(); });
+  host.querySelectorAll('[data-bg]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); if(S.view!=='sheet'){ closeMenus(); toast('קודם חפש את אזור הניווט.'); return; } S.bg=b.dataset.bg; closeMenus(); apply(); emit({type:'bg'}); });
+  host.querySelectorAll('[data-ly]').forEach(c=>c.onchange=()=>{ if(S.view!=='sheet'){ c.checked=false; toast('קודם חפש את אזור הניווט.'); return; } S.ly[c.dataset.ly]=c.checked; apply(); emit({type:'layer'}); });
+  host.querySelectorAll('[data-tool]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); closeMenus(); if(S.view!=='sheet'){ toast('קודם חפש את אזור הניווט.'); return; } S.tool=b.dataset.tool; S.pts=[]; apply(); emit({type:'tool'}); });
+  const doSearch=()=>{ const v=q('.simsearch input').value.trim(); if(!v) return; const hit=REGION.find(p=>v.includes(p.n)||p.n.includes(v));
+    if(!hit){ toast('לא נמצאו תוצאות. נסה שם של יישוב.'); return; } if(S.view==='sheet'){ toast('אתה כבר באזור הניווט.'); return; }
+    if(hit.n!=='נווה צבר'){ toast(`מצאת את ${hit.n}. שטח הניווט מזרחית לנווה צבר.`); return; }
+    regionG.querySelector('.sheetRect').setAttribute('opacity',1); setTimeout(()=>{ regionG.style.transform=`translate(${-SHEET_R.x*ZOOM}px,${-SHEET_R.y*ZOOM}px) scale(${ZOOM})`; },400);
+    setTimeout(()=>{ S.view='sheet'; sheetG.style.opacity=0; apply(); requestAnimationFrame(()=>requestAnimationFrame(()=>sheetG.style.opacity=1)); emit({type:'search'}); },1550); };
+  q('[data-a="search"]').onclick=doSearch; q('.simsearch input').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); e.stopPropagation(); doSearch(); } });
+  svg.addEventListener('mousemove',e=>{ if(S.view!=='sheet') return; const p=svgPt(svg,e); q('.st-xy').textContent=`E ${Math.round(200000+p.x*M_U)}  N ${Math.round(600000+(MH-p.y)*M_U)}`; });
+  svg.addEventListener('click',e=>{ closeMenus(); if(S.view!=='sheet') return; const p=svgPt(svg,e); if(S.tool==='dist'){ S.pts.push([p.x,p.y]); drawMeas(); emit({type:'measure'}); } else emit({type:'click',p:[p.x,p.y]}); });
+  apply(); return {S,on:f=>subs.push(f),ov:q('.ov'),apply,host}; }
+
+/* ---------- 0 cover ---------- */
+inits[0]=()=>{ makeSim(document.getElementById('coverSim'),{bg:'aerial',relief:true});
+  if(!(store.lessons[7]&&store.lessons[7].done)) document.getElementById('prevNote').innerHTML='מומלץ להשלים קודם את <a href="'+FILES[7]+'">תחנה 07</a>.'; };
+
+/* ---------- 1 bridge ---------- */
+inits[1]=()=>{
+  mcq(document.getElementById('w1'),document.getElementById('w1fb'),{options:["250 מ'","500 מ'","25 מ'",'2.5 ק"מ'],correct:0,explain:'פי שניים יותר מפורט מ־1:50,000. זו מפת הרקע שתבחר במדמה.',hints:{1:'500 מ\' לס"מ זה 1:50,000. כאן הקנ"מ גדול פי שניים.'}});
+  mcq(document.getElementById('w2'),document.getElementById('w2fb'),{options:['שלוחה שבה העיקולים בקווי הגובה חדים','שלוחה עם עיקולים רחבים ומתונים','מדרון עם קווי גובה דלילים','קטע מישורי'],correct:0,explain:'עיקולים חדים וקווים צפופים הם תבליט שבולט גם בשטח. על זה בונים ציר.'});
+  mcq(document.getElementById('w3'),document.getElementById('w3fb'),{options:['אורטופוטו','עגור','תצלום שיפועי','סטריפ'],correct:0,explain:'ובמדמה תבנה לבד משהו דומה: תצלום אוויר, ועליו שכבת קווי גובה ונחלים.'});
+};
+
+/* ---------- 2 setup ---------- */
+inits[2]=()=>{ const sim=makeSim(document.getElementById('setupSim'),{view:'region'});
+  const STEPS=[['חיפוש','הקלד בשורת החיפוש את היישוב הקרוב: נווה צבר.',S=>S.view==='sheet'],['מפות רקע ← מפה טופוגרפית 1:25,000','מפה עדכנית, עם נחלים וקווי גובה.',S=>S.bg==='topo'],['שכבות ← קווי גובה ונחלים','שכבות מידע נוספות: סמן את התיבה.',S=>S.ly.relief],['מפות רקע ← תצלום אוויר','השכבה נשארת: מקבלים תצ"א עם קווי גובה ונחלים.',S=>S.bg==='aerial'&&S.ly.relief],['יישומים ← מרחק','מכאן אפשר לסמן ציר ולמדוד אותו.',S=>S.tool==='dist']];
+  const WHY=['כך מגיעים לשטח הניווט: מחפשים יישוב קרוב, ומשם ממשיכים.','רואים את השטח כמפה טופוגרפית מעודכנת.','הקווים והנחלים מתווספים מעל כל רקע שתבחר.','עכשיו רואים גם את מה שבאמת יש בשטח (צמחייה, דרכים, מבנים), וגם את התבליט.','מסמנים את הציר בנקודות, ומקבלים את אורך כל מקטע ואת האורך הכולל.'];
+  let k=0; const ol=document.getElementById('setupList'), fb=document.getElementById('setupFb');
+  const draw=()=>{ ol.innerHTML=STEPS.map((s,i)=>`<li class="${i<k?'done':i===k?'cur':''}"><i>${i<k?'✓':i+1}</i><span><b>${s[0]}</b><small>${s[1]}</small></span></li>`).join(''); };
+  sim.on((ev,S)=>{ let moved=false; while(k<STEPS.length&&STEPS[k][2](S)){ fb.className='feedback show good'; fb.innerHTML=`<b class="h">שלב ${k+1} הושלם.</b>${WHY[k]}`; award(12,ol); k++; moved=true; }
+    if(!moved&&k<STEPS.length&&(ev.type==='bg'||ev.type==='layer'||ev.type==='tool')){ fb.className='feedback show bad'; fb.innerHTML=`<b class="h">עוד לא השלב הזה.</b>השלב הבא: ${STEPS[k][0]}.`; }
+    if(moved&&k===STEPS.length){ fb.innerHTML+=' <br><b>השטח מוכן.</b> תצ"א, קווי גובה, נחלים וכלי מדידה. זו נקודת ההתחלה של כל תכנון ציר.'; award(20,fb); } draw(); });
+  draw(); };
+
+/* ---------- 3 measure ---------- */
+const MPTS=[[900,560],[720,470],[Math.round(SADDLE[0]),Math.round(SADDLE[1])],[Math.round(PEAK_A[0]),Math.round(PEAK_A[1])],[190,470]];
+const MLEGS=MPTS.slice(1).map((p,i)=>Math.hypot(p[0]-MPTS[i][0],p[1]-MPTS[i][1])*M_U), MTOT=MLEGS.reduce((a,b)=>a+b,0);
+inits[3]=()=>{ const sim=makeSim(document.getElementById('measSim'),{bg:'topo'}); let done=false;
+  sim.ov.innerHTML=`<path d="M${MPTS.map(p=>p.join(' ')).join('L')}" fill="none" stroke="#C3341B" stroke-width="3" stroke-dasharray="9 6"/>`+MPTS.map((p,i)=>`<g transform="translate(${p[0]} ${p[1]})"><circle r="13" fill="#C3341B" stroke="#fff" stroke-width="2.5"/><text y="5" text-anchor="middle" font-family="IBM Plex Mono" font-weight="600" font-size="14" fill="#fff">${i+1}</text></g>`).join('');
+  const st=document.getElementById('measState'), fb=document.getElementById('measFb');
+  sim.on((ev,S)=>{ if(done) return; if(ev.type==='click'){ fb.className='feedback show bad'; fb.innerHTML='<b class="h">הכלי הפעיל הוא הזזה.</b>פתח <b>יישומים ← מרחק</b>, ורק אז לחץ על הנקודות.'; return; } if(ev.type!=='measure') return;
+    const P=S.pts; if(!P.length){ st.textContent='עוד לא התחלת.'; return; } const i=P.length-1; const tgt=MPTS[i];
+    if(!tgt||Math.hypot(P[i][0]-tgt[0],P[i][1]-tgt[1])>20){ S.pts.pop(); sim.apply(); fb.className='feedback show bad'; fb.innerHTML=`<b class="h">לא על הנקודה.</b>הנקודה הבאה היא ${i+1}. לחץ בתוך העיגול האדום.`; return; }
+    fb.className='feedback'; st.innerHTML=P.length===1?'נקודה 1 סומנה.':MLEGS.slice(0,P.length-1).map((d,j)=>`מקטע ${j+1}: <b>${Math.round(d)} מ'</b>`).join('<br>');
+    if(P.length===MPTS.length){ done=true; award(20,st); st.innerHTML+=`<br>סה"כ: <b>${(MTOT/1000).toFixed(2)} ק"מ</b>`; fb.className='feedback show good'; fb.innerHTML='<b class="h">הציר נמדד.</b>כך מחשבים את אורך הציר הכולל ואת המרחק של כל מקטע. שים לב: המדידה היא בקו ישר בין הנקודות, כמו מרחק אווירי במפה.';
+      const km=MTOT/1000, f=v=>v.toFixed(1)+' ק"מ'; document.getElementById('measQ1').style.display=''; document.getElementById('measQ2').style.display='';
+      mcq(document.getElementById('mq1'),document.getElementById('mq1fb'),{options:[f(km),f(km*1.6),f(km*.55),f(km*2.4)],correct:0,explain:`${f(km)}: סכום ארבעת המקטעים, כמו בשורת הסטטוס.`});
+      const h=km/4, mins=Math.round(h*60/5)*5; const fm=m=>m>=60?`כ־${Math.floor(m/60)} שעות ו־${m%60} דקות`.replace(' ו־0 דקות','').replace('כ־1 שעות','כשעה'):`כ־${m} דקות`;
+      mcq(document.getElementById('mq2'),document.getElementById('mq2fb'),{options:[fm(mins),fm(Math.round(mins/3/5)*5),fm(mins*3),fm(Math.round(mins/2/5)*5)],correct:0,explain:`${km.toFixed(1)} ק"מ לחלק ב־4 קמ"ש. ובשטח מוסיפים זמן לעליות, לירידות ולעצירות.`}); } }); };
+
+/* ---------- 4 prominent ---------- */
+function patch(kind,sharp,gap){ const L=[]; for(let k=0;k<6;k++){ let d='';
+    if(kind==='dome'){ const rx=18+k*gap*1.5, ry=12+k*gap; d=`M${150-rx} 110 a${rx} ${ry} 0 1 0 ${2*rx} 0 a${rx} ${ry} 0 1 0 ${-2*rx} 0`; }
+    else for(let x=-150;x<=150;x+=4){ const w=sharp?34:105; const g=kind==='slope'?0:(sharp?Math.max(0,1-Math.abs(x)/w):Math.exp(-(x*x)/(w*w))); const amp=kind==='spur'?62:kind==='valley'?-62:0; const wav=kind==='slope'?7*Math.sin(x/38+k*.7):0; const base=kind==='valley'?84:kind==='slope'?50:28; d+=(d?'L':'M')+(150+x)+' '+f1(base+k*gap+amp*g+wav); }
+    L.push(`<path d="${d}" fill="none" stroke="${k%5===0?'#8A4E20':'#B77B45'}" stroke-width="${k%5===0?2.2:1.3}"/>`); }
+  const arrow=kind==='dome'?'':`<g font-family="Heebo" font-size="11" fill="#8A7F6E"><text x="290" y="20" text-anchor="end">גבוה</text><text x="290" y="212" text-anchor="end">נמוך</text></g>`;
+  return `<svg viewBox="0 0 300 220" xmlns="http://www.w3.org/2000/svg"><rect width="300" height="220" fill="#F2EAD3"/>${L.join('')}${arrow}</svg>`; }
+const ABR=[{kind:'spur',name:'השלוחה',strong:[1,20],weak:[0,20],why:'עיקול חד בקווי הגובה הוא שלוחה צרה ובולטת. שלוחה רחבה ומתונה כמעט לא מורגשת בשטח.'},
+  {kind:'slope',name:'המדרון',strong:[0,9],weak:[0,24],why:'קווים צפופים הם מדרון תלול: מרגישים אותו ברגליים ורואים אותו מרחוק.'},
+  {kind:'valley',name:'הגיא',strong:[1,20],weak:[0,20],why:'עיקול חד שמצביע למעלה הוא גיא צר ועמוק. גיא מתון מתמזג במדרון.'},
+  {kind:'dome',name:'הכיפה',strong:[0,8],weak:[0,19],why:'כיפה שקווי הגובה סביבה צפופים בולטת מעל הסביבה. כיפה דלילה היא "גבעה רכה" שקשה לזהות את הפסגה שלה.'},
+  {kind:'spur',name:'השלוחה',strong:[1,12],weak:[0,26],why:'גם חדה וגם צפופה: זה בדיוק הפרט שכדאי לבסס עליו קיטוע.'}];
+inits[4]=()=>{ let r=0, lock=false; const bar=document.getElementById('abRounds'), box=document.getElementById('abBox'), fb=document.getElementById('abFb');
+  const set=()=>{ const R=ABR[r]; lock=false; const sides=shuffle(['strong','weak']); document.getElementById('abQ').textContent=`באיזה מהשניים ${R.name} יבלוט יותר בשטח?`; document.getElementById('abN').textContent=`${r+1}/5`; bar.children[r].className='cur'; fb.className='feedback'; document.getElementById('abNext').style.display='none';
+    box.innerHTML=sides.map((s,i)=>`<button data-s="${s}">${patch(R.kind,...R[s])}${HEB[i]}</button>`).join('');
+    box.querySelectorAll('button').forEach(b=>b.onclick=()=>{ if(lock) return; lock=true; const ok=b.dataset.s==='strong'; b.classList.add(ok?'right':'wrong'); if(!ok) box.querySelector('[data-s="strong"]').classList.add('right');
+      fb.className='feedback show '+(ok?'good':'bad'); fb.innerHTML=`<b class="h">${ok?'נכון.':'דווקא השני.'}</b>${R.why}`; if(ok) award(12,b); bar.children[r].className=ok?'ok':'no'; if(r<4) document.getElementById('abNext').style.display=''; }); };
+  document.getElementById('abNext').onclick=()=>{ r++; set(); }; set(); };
+
+/* ---------- 5 which tool ---------- */
+inits[5]=()=>{ const T=['🔍 חיפוש יישוב','מפות רקע ← 1:25,000','מפות רקע ← תצלום אוויר','שכבות ← קווי גובה ונחלים','יישומים ← מרחק'];
+  const Q=shuffle([['פתחת את האתר ואתה רואה את כל הארץ. שטח הניווט נמצא ליד יישוב מסוים.',0,'מחפשים את היישוב הקרוב, ומשם מתמצאים לשטח הניווט.'],['צריך מפה טופוגרפית מעודכנת של השטח.',1,'מפת הרקע 1:25,000.'],['צריך לראות את הצמחייה, הדרכים והמבנים כמו שהם באמת.',2,'מפת רקע: תצלום אוויר. והשכבות שהדלקת נשארות עליו.'],['על התצלום לא רואים את התבליט ואת הנחלים.',3,'שכבות ← שכבות מידע נוספות ← קווי גובה ונחלים.'],['המ"פ שואל מה אורך הציר, ומה אורך המקטע הארוך.',4,'יישומים ← מרחק: מסמנים את הציר בנקודות, ומקבלים כל מקטע ואת הסך הכולל.']]);
+  let r=0, tries=0; const bar=document.getElementById('tlRounds'), pick=document.getElementById('tlPick'), fb=document.getElementById('tlFb');
+  const set=()=>{ tries=0; document.getElementById('tlQ').textContent=Q[r][0]; document.getElementById('tlN').textContent=`${r+1}/5`; bar.children[r].className='cur'; fb.className='feedback'; pick.innerHTML=''; delete pick.dataset.lock;
+    T.forEach((t,i)=>{ const b=document.createElement('button'); b.textContent=t; b.onclick=()=>{ if(pick.dataset.lock) return; tries++; if(i===Q[r][1]){ pick.dataset.lock=1; b.classList.add('right'); fb.className='feedback show good'; fb.innerHTML=`<b class="h">${tries===1?'בול.':'נכון.'}</b>${Q[r][2]}`; award(tries===1?12:4,b); bar.children[r].className=tries===1?'ok':'no';
+          if(r<4){ const nb=document.createElement('button'); nb.className='btn sm'; nb.textContent='למצב הבא ←'; nb.style.marginTop='10px'; nb.onclick=()=>{ r++; set(); }; fb.appendChild(document.createElement('br')); fb.appendChild(nb); } }
+        else { b.classList.add('wrong'); fb.className='feedback show bad'; fb.innerHTML='<b class="h">לא הכלי הזה.</b>מה בדיוק חסר לך במצב הזה?'; } }; pick.appendChild(b); }); };
+  set(); };
+
+/* ---------- 6 T/F ---------- */
+inits[6]=()=>{ const S=shuffle([['Govmap מחליף את הצורך לנתח את השטח.',false,'הוא כלי עזר לניתוח. את ההבנה והתכנון עושה הנווט.'],['אפשר להציג תצלום אוויר, ועליו קווי גובה ונחלים.',true,'בוחרים שכבת קווי גובה ונחלים, ואז מחליפים את מפת הרקע לתצלום אוויר.'],['כדי להגיע לשטח הניווט, מחפשים יישוב קרוב.',true,'למשל: שטח הניווט מזרחית ליישוב מסוים. מחפשים את היישוב, וממשיכים משם.'],['מדידת המרחק נותנת רק את אורך הציר כולו.',false,'היא נותנת גם את המרחק של כל מקטע.'],['כדאי לבסס את הציר על תבליט שבולט וניתן לזיהוי ברור בשטח.',true,'מה שבולט במסך לא תמיד בולט ברגליים.'],['קווי גובה דלילים מעידים על שיפוע תלול.',false,'להפך: קווים צפופים הם שיפוע תלול. דלילים הם מתון.'],['עיקולים חדים בקווי הגובה מעידים על צורת תבליט בולטת.',true,'שלוחה צרה או גיא עמוק: קל לזהות בשטח.'],['מפת 1:25,000 מפורטת יותר ממפת 1:50,000.',true,'קנ"מ גדול יותר, ולכן יותר פרטים: ס"מ אחד הוא 250 מ\'.']]);
+  let k=0, streak=0; const card=document.getElementById('tfCard'), fb=document.getElementById('tfFb');
+  const show=()=>{ card.className='tfcard'; card.textContent=S[k][0]; document.getElementById('tfN').textContent=`${k+1} / ${S.length}`; };
+  const answer=v=>{ if(k>=S.length||card.dataset.busy) return; const [t,truth,why]=S[k]; const ok=v===truth; card.dataset.busy=1;
+    if(ok){ streak++; award(streak>=3?12:8,card); fb.className='feedback show good'; fb.innerHTML=`<b class="h">${truth?'נכון.':'נכון, זה לא נכון.'}</b>${why}`; } else { streak=0; fb.className='feedback show bad'; fb.innerHTML=`<b class="h">${truth?'דווקא נכון.':'דווקא לא נכון.'}</b>${why}`; }
+    document.getElementById('tfStreak').textContent=streak; card.classList.add(v?'fly-ok':'fly-no');
+    setTimeout(()=>{ delete card.dataset.busy; k++; if(k<S.length) show(); else { card.className='tfcard'; card.textContent='סיימת. הכלי מוכן, עכשיו נשאר לקרוא את השטח.'; } },ok?650:1600); };
+  document.getElementById('tfYes').onclick=()=>answer(true); document.getElementById('tfNo').onclick=()=>answer(false);
+  document.addEventListener('keydown',e=>{ if(cur!==6) return; if(e.key==='ArrowRight') answer(true); if(e.key==='ArrowLeft') answer(false); }); show(); };
+
+/* ---------- 7 analysis ---------- */
+const CROSS=(()=>{ const s=document.createElementNS(NS,'svg'); s.style.cssText='position:absolute;width:0;height:0'; const p=document.createElementNS(NS,'path'); p.setAttribute('d',ROAD_D); s.appendChild(p); document.body.appendChild(s); const L=p.getTotalLength(); let best=null; for(let t=0;t<L;t+=2){ const q=p.getPointAtLength(t); const a=DR.acc[cellAt(q.x,q.y)]; if(!best||a>best.a) best={a,x:q.x,y:q.y}; } s.remove(); return best; })();
+inits[7]=()=>{ const sim=makeSim(document.getElementById('anSim'),{bg:'aerial',relief:true});
+  const TK=[{q:'לחץ על הנקודה הגבוהה ביותר בשטח.',p:[PEAK_A[0],PEAK_A[1]],why:`כיפת אורן, ${Math.round(PEAK_A[2])} מ'. הטבעות הסגורות והצפופות ביותר בשכבה, ועליהן כתם צמחייה כהה בתצלום.`},
+    {q:'לחץ על האוכף שבין שתי הכיפות.',p:[SADDLE[0],SADDLE[1]],why:'האוכף: שני כיווני עלייה (לכיפות) ושני כיווני ירידה. בשכבה רואים את קווי הגובה יוצרים "שעון חול".'},
+    {q:'לחץ על המקום שבו הנחל הראשי חוצה את הכביש.',p:[CROSS.x,CROSS.y],why:'הקו הכחול העבה פוגש את הכביש. בתצלום רואים שם רצועת חצץ בהירה. נקודה כזו היא עוגן ונקודת אימות מצוינת.'}];
+  let r=0, tries=0, lock=false; const bar=document.getElementById('anRounds'), fb=document.getElementById('anFb');
+  const set=()=>{ tries=0; lock=false; document.getElementById('anQ').textContent=TK[r].q; document.getElementById('anN').textContent=`${r+1}/3`; bar.children[r].className='cur'; fb.className='feedback'; document.getElementById('anNext').style.display='none'; };
+  sim.on((ev,S)=>{ if(ev.type!=='click'||lock) return; const T=TK[r]; tries++; const d=Math.hypot(ev.p[0]-T.p[0],ev.p[1]-T.p[1]);
+    if(d<=28){ lock=true; sim.ov.insertAdjacentHTML('beforeend',`<g transform="translate(${f1(T.p[0])} ${f1(T.p[1])})"><circle r="14" fill="none" stroke="#fff" stroke-width="6"/><circle r="14" fill="none" stroke="#5C7A32" stroke-width="3.5"/><text y="-20" text-anchor="middle" font-family="IBM Plex Mono" font-weight="600" font-size="15" fill="#fff" stroke="#211E19" stroke-width="3" paint-order="stroke">${r+1}</text></g>`);
+      fb.className='feedback show good'; fb.innerHTML=`<b class="h">${tries===1?'בול.':'נמצא.'}</b>${T.why}`; award(tries===1?20:tries===2?12:6,fb); bar.children[r].className=tries<=2?'ok':'no'; if(r<2) document.getElementById('anNext').style.display=''; }
+    else { fb.className='feedback show bad'; fb.innerHTML=`<b class="h">לא שם (${Math.round(d*M_U)} מ' מהמקום).</b>${tries>=2?'נסה להחליף את מפת הרקע ל־1:25,000: שם יש גם שמות וגבהים.':'היעזר בשכבת קווי הגובה והנחלים.'}`; } });
+  document.getElementById('anNext').onclick=()=>{ r++; set(); }; set(); };
+
+/* ---------- 8 mission ---------- */
+function abQs(){ return shuffle(ABR).slice(0,3).map(R=>{ const strongFirst=Math.random()<.5; const A=strongFirst?R.strong:R.weak, B=strongFirst?R.weak:R.strong;
+  return {art:`<svg viewBox="0 0 620 250" xmlns="http://www.w3.org/2000/svg"><g>${patch(R.kind,...A).replace('<svg ','<svg x="0" y="0" width="300" height="220" ')}</g><g>${patch(R.kind,...B).replace('<svg ','<svg x="320" y="0" width="300" height="220" ')}</g><g font-family="Frank Ruhl Libre" font-weight="900" font-size="22" fill="#211E19" text-anchor="middle"><text x="150" y="246">א</text><text x="470" y="246">ב</text></g></svg>`,
+    q:`באיזה מהשניים ${R.name} יבלוט יותר בשטח?`,options:['א','ב'],correct:strongFirst?0:1,noShuffle:true,explain:R.why}; }); }
+const FACTQ=[
+  {q:'מה זה Govmap בשביל נווט?',options:['כלי עזר לניתוח תא שטח, עם קווי גובה ונחלים, לבניית ציר מדויק','תחליף לניווט בשטח','מכשיר GPS','אפליקציה לניווט ברכב בלבד'],correct:0,explain:'כלי עזר: את ההבנה עושה הנווט.'},
+  {q:'איך מגיעים במדמה (ובאתר) לשטח הניווט?',options:['מחפשים יישוב שקרוב לשטח','מקלידים את שם הנחל','גוללים עד שמוצאים','מבקשים נ.צ מהמ"פ'],correct:0,explain:'למשל: שטח הניווט מזרחית ליישוב.'},
+  {q:'איזו מפת רקע נותנת מפה טופוגרפית מעודכנת?',options:['1:25,000','מפה בסיסית','תצלום אוויר','מפת דרכים'],correct:0,explain:'עם נחלים וקווי גובה.'},
+  {q:'איך מוסיפים קווי גובה ונחלים?',options:['שכבות ← שכבות מידע נוספות ← סימון התיבה','יישומים ← מרחק','חיפוש ← "קווי גובה"','זה לא אפשרי'],correct:0,explain:'והשכבה נשארת גם כשמחליפים רקע.'},
+  {q:'איך הופכים את המפה לתצלום אוויר?',options:['מפות רקע ← תצלום אוויר','שכבות ← תצלום','יישומים ← צילום','מדפיסים ומצלמים'],correct:0,explain:'ומקבלים תצ"א עם קווי גובה ונחלים.'},
+  {q:'איפה נמצאת מדידת המרחק?',options:['ביישומים','במפות רקע','בשכבות','בשורת החיפוש'],correct:0,explain:'יישומים ← מרחק.'},
+  {q:'מה מאפשרת מדידת המרחק?',options:['לסמן את הציר בנקודות, ולקבל את אורך כל מקטע ואת האורך הכולל','רק את המרחק לנקודה אחת','את הגובה של כל נקודה','את זמן הנסיעה ברכב'],correct:0,explain:'ומשם מחשבים זמנים.'},
+  {q:'על מה מבססים ציר שתוכנן במחשב?',options:['על טופוגרפיה שבולטת וניתנת לזיהוי ברור בשטח','על הקו הקצר ביותר','על הצבעים בתצלום','על שמות המקומות'],correct:0,explain:'מה שנראה ברור במסך לא תמיד ברור בשטח.'},
+  {q:'עיקולים חדים בקווי הגובה מעידים על...',options:['צורת תבליט בולטת: שלוחה צרה או גיא עמוק','שטח מישורי','מדרון מתון','טעות במפה'],correct:0,explain:'על זה כדאי לבסס קיטוע.'},
+  {q:'קווי גובה צפופים מעידים על...',options:['שיפוע תלול, שבולט בשטח','שיפוע מתון','מישור','נחל'],correct:0,explain:'מרגישים אותו ברגליים ורואים מרחוק.'},
+  {q:'במפה 1:25,000, 4 ס"מ הם...',options:['1 ק"מ','2 ק"מ','400 מ\'','100 מ\''],correct:0,explain:'ס"מ אחד = 250 מ\'.'},
+  {q:'מה היתרון בתצלום אוויר עם שכבת קווי גובה?',options:['רואים גם את מה שיש בשטח באמת, וגם את התבליט','אין צורך במפה יותר','הוא תמיד מעודכן להיום','אפשר לנווט בו בלי לחשוב'],correct:0,explain:'כמו אורטופוטו מתחנה 06.'}
+];
+let mission=null;
+function missionIntro(){ const w=document.getElementById('missionWrap'); const best=store.lessons[LESSON_ID]&&store.lessons[LESSON_ID].best;
+  w.innerHTML=`<div class="kicker">קיטוע 08 · מבצע סיום</div><div class="mission-start"><div class="mono muted" style="letter-spacing:.2em">מבצע</div><div class="big">חדר תכנון</div>
+  <p class="lede" style="margin:14px auto 0">12 שאלות. 30 שניות לכל אחת. תפריטים, שכבות, מדידה, ותבליט שבולט בשטח. תשובה מהירה מוסיפה בונוס, ורצף מכפיל את הניקוד.</p>
+  <div class="rules"><div><b>100</b> לכל תשובה נכונה</div><div><b>+50</b> בונוס מהירות</div><div><b>×2</b> מרצף 3 · <b>×3</b> מרצף 6</div></div>${best?`<p class="mono muted">שיא קודם: ${best}</p>`:''}<button class="btn" id="mStart">▶ מתחילים</button></div>`;
+  document.getElementById('mStart').onclick=startMission; }
+function startMission(){ const qs=abQs().concat(shuffle(FACTQ).slice(0,9)); mission={qs:shuffle(qs),i:0,score:0,streak:0,best:0,right:0,timer:null}; renderQ(); }
+function renderQ(){ const m=mission,q=m.qs[m.i],w=document.getElementById('missionWrap'); const mult=m.streak>=6?3:m.streak>=3?2:1;
+  w.innerHTML=`<div class="mission-head"><div class="kicker">מבצע חדר תכנון · שאלה ${m.i+1} / ${m.qs.length}</div><div class="mstats"><div class="mstat"><small>ניקוד</small><b>${m.score}</b></div><div class="mstat ${mult>1?'hot':''}"><small>רצף</small><b dir="ltr">${m.streak}${mult>1?' ×'+mult:''}</b></div></div></div>
+  <div class="timer" id="tmr"><i></i></div><div class="qcard ${q.art?'':'noart'}"><div><div class="qtext">${q.q}</div><div class="opts" id="mOpts"></div><div class="feedback" id="mFb"></div><div id="mNext" style="margin-top:14px"></div></div>${q.art?`<div class="qart">${q.art}</div>`:''}</div>`;
+  const opts=document.getElementById('mOpts'); const t0=performance.now(); const LIMIT=30000; const bar=document.querySelector('#tmr i'); let answered=false;
+  const finish=(oi,btn)=>{ if(answered) return; answered=true; cancelAnimationFrame(m.timer); const el2=performance.now()-t0; const ok=oi===q.correct;
+    opts.querySelectorAll('.opt').forEach(b=>{ b.classList.add('locked'); if(+b.dataset.oi===q.correct) b.classList.add('right'); }); const fb=document.getElementById('mFb');
+    if(ok){ m.streak++; m.best=Math.max(m.best,m.streak); m.right++; const mul=m.streak>=6?3:m.streak>=3?2:1; const pts=(100+Math.round(50*Math.max(0,1-el2/LIMIT)))*mul; m.score+=pts; fb.className='feedback show good'; fb.innerHTML=`<b class="h">+${pts}${mul>1?' (×'+mul+')':''}</b>${q.explain}`; }
+    else { if(btn) btn.classList.add('wrong'); m.streak=0; fb.className='feedback show bad'; fb.innerHTML=`<b class="h">${oi===-1?'נגמר הזמן.':'לא נכון.'}</b>${q.explain}`; }
+    const nb=document.createElement('button'); nb.className='btn'; nb.textContent=m.i<m.qs.length-1?'לשאלה הבאה ←':'לתחקיר ←'; nb.onclick=()=>{ m.i++; if(m.i<m.qs.length) renderQ(); else endMission(); }; document.getElementById('mNext').appendChild(nb); nb.focus(); };
+  const order=q.noShuffle?q.options.map((_,i)=>i):shuffle(q.options.map((_,i)=>i));
+  order.forEach((oi,k)=>{ const b=document.createElement('button'); b.className='opt'; b.dataset.oi=oi; b.innerHTML=`<span class="ltr">${HEB[k]}</span><span>${q.options[oi]}</span>`; b.onclick=()=>finish(oi,b); opts.appendChild(b); });
+  const tick=()=>{ const p=1-(performance.now()-t0)/LIMIT; bar.style.transform=`scaleX(${Math.max(0,p)})`; document.getElementById('tmr').classList.toggle('warn',p<.3); if(p<=0) finish(-1,null); else m.timer=requestAnimationFrame(tick); }; m.timer=requestAnimationFrame(tick); }
+function endMission(){ const m=mission; const pct=m.right/m.qs.length; const stars=pct>=.8?3:pct>=.6?2:1; award(Math.round(m.score/25));
+  const prev=store.lessons[LESSON_ID]||{}; store.lessons[LESSON_ID]={done:true,stars:Math.max(prev.stars||0,stars),best:Math.max(prev.best||0,m.score),xp:Math.max(prev.xp||0,sessionXP)};
+  if(!store.badges.includes('gis-planner')) store.badges.push('gis-planner'); saveStore(store); m.stars=stars; go(DEBRIEF_IDX); }
+inits[MISSION_IDX]=()=>{}; inits[MISSION_IDX].onShow=()=>{ if(!mission||mission.i>=mission.qs.length) missionIntro(); };
+
+/* ---------- 9 debrief ---------- */
+inits[DEBRIEF_IDX]=()=>{}; inits[DEBRIEF_IDX].onShow=()=>{
+  const rec=store.lessons[LESSON_ID]||{}; const m=mission||{score:rec.best||0,best:0,stars:rec.stars||0,right:0,qs:[]}; const st=m.stars||0;
+  document.getElementById('stars').innerHTML=[0,1,2].map(i=>`<svg viewBox="0 0 48 48" class="${i<st?'on':'off'}"><path d="M24 4 L29.5 17.5 L44 18.5 L33 28 L36.5 42.5 L24 34.5 L11.5 42.5 L15 28 L4 18.5 L18.5 17.5Z" stroke-width="2"/></svg>`).join('');
+  document.getElementById('dScore').textContent=m.score; document.getElementById('dXp').textContent=sessionXP; document.getElementById('dStreak').textContent=m.best;
+  const xp=totalXP(), r=rankFor(xp); document.getElementById('dRank').textContent=r.name; document.getElementById('dRankNext').textContent=r.next?`עוד ${r.next[0]-xp} XP ל"${r.next[1]}"`:'הדרגה הגבוהה ביותר';
+  document.getElementById('rankBar').innerHTML=RANKS.map((_,i)=>`<div class="${i<r.idx?'on':i===r.idx?'cur':''}" title="${RANKS[i][1]}"></div>`).join('');
+  const b=document.getElementById('badge'); b.classList.remove('stampin'); void b.getBoundingClientRect(); b.classList.add('stampin');
+  const L=[]; if(m.qs&&m.qs.length){ const miss=m.qs.length-m.right; L.push(miss===0?'מבצע נקי. אתה מוכן להכין שטח ניווט לבד.':`${miss===1?'טעית בשאלה אחת':'טעית ב־'+miss+' שאלות'} במבצע. אם הטעויות היו בתפריטים, חזור לקיטוע 02 ועבור שוב על השלבים.`); }
+  L.push('הסדר: חיפוש יישוב קרוב, מפת רקע 1:25,000, שכבת קווי גובה ונחלים, תצלום אוויר, ויישומים ← מרחק.'); L.push('מדידת המרחק נותנת כל מקטע ואת הסך הכולל, בקו ישר. בשטח מוסיפים זמן לתבליט.'); L.push('מה שברור במסך לא תמיד ברור ברגליים: מבססים ציר על עיקולים חדים וקווים צפופים.');
+  document.getElementById('lessons').innerHTML=L.map(x=>`<li>${x}</li>`).join(''); drawJourney(); refreshHud(); };
+document.getElementById('retryMission').onclick=()=>{ mission=null; go(MISSION_IDX); };
+function drawJourney(){ const svg=document.getElementById('journeySvg'); svg.innerHTML='';
+  const bg=el('g',{opacity:.35,transform:'translate(-180 -60)'},svg); el('path',{d:RELIEF_D.minor,fill:'none',stroke:'#B77B45','stroke-width':1},bg); el('path',{d:RELIEF_D.index,fill:'none',stroke:'#8A4E20','stroke-width':1.8},bg);
+  const P=[[560,500],[430,470],[300,505],[160,450],[110,340],[240,290],[390,320],[520,240],[430,140],[260,90]];
+  let d=`M${P[0][0]} ${P[0][1]}`; for(let k=1;k<P.length;k++){ const [x0,y0]=P[k-1],[x1,y1]=P[k]; d+=` Q ${(x0+x1)/2+((k%2)?30:-30)} ${(y0+y1)/2+((k%2)?-24:24)} ${x1} ${y1}`; }
+  el('path',{d,fill:'none',stroke:'#F2EAD3','stroke-width':9,'stroke-linecap':'round'},svg); el('path',{d,fill:'none',stroke:'#C3341B','stroke-width':2.6,'stroke-dasharray':'10 7','stroke-linecap':'round'},svg);
+  P.forEach(([x,y],k)=>{ const rec=store.lessons[k]; const done=rec&&rec.done; const next=!done&&(k===0||(store.lessons[k-1]&&store.lessons[k-1].done));
+    const link=(done||next)&&FILES[k]?el('a',{href:FILES[k]},svg):svg; const g=el('g',{transform:`translate(${x} ${y})`,style:link!==svg?'cursor:pointer':''},link);
+    if(next) el('circle',{r:12,fill:'none',stroke:'#C3341B','stroke-width':3,class:'pulse'},g);
+    el('path',{d:'M0 -17 L15 9 L-15 9Z',fill:done?'#211E19':next?'#C3341B':'#F2EAD3',stroke:'#211E19','stroke-width':1.6},g);
+    const t=el('text',{y:5,'text-anchor':'middle','font-family':'IBM Plex Mono','font-size':11,'font-weight':600,fill:done||next?'#F2EAD3':'#211E19'},g); t.textContent=String(k).padStart(2,'0');
+    const lb=el('text',{y:30,'text-anchor':'middle','font-family':'Frank Ruhl Libre','font-size':15,'font-weight':done||next?900:500,fill:done||next?'#211E19':'#7A705F',class:'lbl-halo'},g); lb.textContent=STATIONS[k];
+    if(done&&rec.stars){ const s=el('text',{y:-24,'text-anchor':'middle','font-size':12,fill:'#C3341B',class:'lbl-halo'},g); s.textContent='★'.repeat(rec.stars); }
+    if(!done&&!next){ const lk=el('text',{x:16,y:-8,'font-size':11,fill:'#7A705F'},g); lk.textContent='🔒'; } });
+  const flag=el('g',{transform:`translate(${P[9][0]-6} ${P[9][1]-22})`},svg); el('path',{d:'M0 0 L0 -30 L22 -22 L0 -14',fill:'#C3341B',stroke:'#211E19','stroke-width':1.5},flag); }
+
+
+/* boot */
+refreshHud(); screens[0].classList.add('active'); visited.add(0); inits[0](); inits[0].done=true;
+document.querySelectorAll('[data-where]').forEach(w=>w.textContent=`קיטוע 00 / ${screens.length-1}`); requestAnimationFrame(drawRoute);
+</script>
+</body>
+</html>

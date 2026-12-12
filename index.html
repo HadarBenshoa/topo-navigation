@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>סדרת ניווט טופוגרפי</title>
+<meta name="claude:search" content="סדרת לומדות אינטראקטיביות בניווט טופוגרפי: עשר תחנות, מיסודות השטח ועד ניווט רכוב. כל תחנה היא לומדה עם תרגולים, משחקים ומבצע סיום, בעיצוב של מפת שטח מודפסת. דף הפתיחה מציג את מפת המסע ואת ההתקדמות של הלומד.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500;700;900&family=Heebo:wght@400;500;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a field-map sheet that opens the series, calm and confident
+   IDEA: the cover sheet of a printed map folio, with the legend of ten sheets
+   PICTURE: a contour-map journey with ten numbered triangulation points
+   COLOUR and TYPE: map paper, contour brown, route red, ink; Frank Ruhl Libre + Heebo
+   LAYOUT: title band, map picture, then the ten sheets as a legend list */
+:root{color-scheme:light;--paper:#F2EAD3;--paper2:#E9DFC2;--ink:#211E19;--ink3:#6B5E48;--contour:#B77B45;--route:#C3341B;--veg:#5C7A32}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#D8CBA6;color:var(--ink);font:16px/1.55 Heebo,system-ui,sans-serif;overflow-x:clip}
+.sheet{max-width:1200px;margin:clamp(10px,2vw,28px) auto;background:var(--paper);border:1.5px solid var(--ink);box-shadow:10px 10px 0 rgba(33,30,25,.18)}
+.collar{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:8px 18px;border-bottom:1.5px solid var(--ink);font-size:13px;color:var(--ink3)}
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(18px,3vw,40px);padding:clamp(22px,4vw,48px);align-items:center}
+h1{font-family:"Frank Ruhl Libre",serif;font-weight:900;font-size:clamp(38px,5.4vw,60px);line-height:1.02;margin:0 0 14px;text-wrap:balance}
+.lede{font-size:17px;max-width:46ch;margin:0 0 18px}
+.prog{display:flex;gap:18px;align-items:baseline;flex-wrap:wrap;margin-bottom:18px}
+.prog b{font-family:"Frank Ruhl Libre",serif;font-size:30px}
+.prog span{color:var(--ink3);font-size:14px}
+.go{display:inline-block;background:var(--ink);color:var(--paper);text-decoration:none;font-weight:700;padding:13px 22px;border:1.5px solid var(--ink);min-height:44px}
+.go:hover,.go:focus-visible{background:var(--route);border-color:var(--route);outline:none}
+.map{border:1.5px solid var(--ink);background:var(--paper2);line-height:0}
+.map svg{width:100%;height:auto;display:block}
+.map a text{font-family:Heebo,sans-serif}
+.map a:focus-visible circle{stroke:var(--route);stroke-width:4}
+.list{border-top:1.5px solid var(--ink);padding:clamp(18px,3vw,36px) clamp(22px,4vw,48px) clamp(26px,4vw,44px)}
+.list h2{font-family:"Frank Ruhl Libre",serif;font-size:26px;margin:0 0 14px}
+ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+li a{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;padding:12px 14px;border:1.5px solid var(--ink);background:var(--paper);color:var(--ink);text-decoration:none;min-height:64px;transition:transform .15s}
+li a:hover,li a:focus-visible{background:#FFF8E4;transform:translateY(-2px);outline:none}
+.n{font-family:"IBM Plex Mono",monospace;font-weight:600;width:42px;height:42px;display:flex;align-items:center;justify-content:center;border:1.5px solid var(--ink);background:var(--paper2)}
+li.done .n{background:var(--veg);color:#fff;border-color:var(--veg)}
+.t b{display:block;font-size:16.5px}.t small{color:var(--ink3);font-size:13.5px}
+.st{color:var(--route);font-size:15px;white-space:nowrap;letter-spacing:1px}
+.foot{padding:12px 18px;border-top:1.5px solid var(--ink);font-size:13px;color:var(--ink3)}
+@media(max-width:760px){.top{grid-template-columns:minmax(0,1fr)}ol{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){li a{transition:none}}
+</style>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#211E19"><link rel="apple-touch-icon" href="icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="ניווט">
+<script>if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js"));</script>
+</head>
+<body>
+<div class="sheet">
+  <div class="collar"><span>גיליון פתיחה · 10 תחנות</span><span>סדרת ניווט טופוגרפי · לחניכי קורס מפקדים</span></div>
+  <div class="top">
+    <div>
+      <h1>מהשטח שמתחת לרגליים, ועד הציר הרכוב.</h1>
+      <p class="lede">עשר לומדות, כל אחת תחנה במסע. כל תחנה נפתחת בחיבור לקודמות, ונסגרת במבצע נגד השעון. ה־XP והדרגה נשמרים בדפדפן שלך.</p>
+      <div class="prog"><div><b id="pDone">0/10</b> <span>תחנות הושלמו</span></div><div><b id="pXp">0</b> <span>XP</span></div><div><b id="pRank" style="font-size:22px">טירון ניווט</b></div></div>
+      <a class="go" id="goBtn" href="00-yesodot-hashetach.html">מתחילים בתחנה 00 ←</a>
+    </div>
+    <div class="map"><svg id="jm" viewBox="0 0 640 430" role="img" aria-label="מפת המסע: עשר תחנות לאורך ציר"></svg></div>
+  </div>
+  <div class="list">
+    <h2>התחנות</h2>
+    <ol id="list"></ol>
+  </div>
+  <div class="foot">כל התחנות עובדות גם על מסך טלפון. מומלץ לעבור אותן לפי הסדר.</div>
+</div>
+<script>
+{
+const S=[['00-yesodot-hashetach.html','יסודות השטח','תבליט, תכסית וקווי גובה'],['01-mapa-kanam-natsatz.html','מפה, קנ"מ ונ.צ','מדידה ומיקום על המפה'],['02-metziat-hatzafon.html','מציאת הצפון','מצפן, שמש וכוכבים'],['03-nituach-aganim.html','ניתוח אגנים','רכסים, אפיקים ואגני ניקוז'],['04-binyan-tsir.html','בניית ציר וסיפור דרך','קיטועים, עוגנים ואימותים'],['05-nivut-laila.html','ניווט לילה','קו רקיע וזיהוי בחושך'],['06-tatsa-pianuach.html','תצ"א ופענוח','תצלומי אוויר וקנה מידה'],['07-shetach-banui.html','ניווט בשטח בנוי','צמתים, בתים וסיפור דרך עירוני'],['08-govmap.html','Govmap','הכנת שטח הניווט על המסך'],['09-nivut-rachuv.html','ניווט רכוב','מעוגן לעוגן, באגנים']];
+const RANKS=[[0,'טירון ניווט'],[250,'נווט צעיר'],[700,'נווט'],[1400,'נווט מוביל'],[2400,'מוביל ציר'],[3800,'מומחה שטח']];
+let st={lessons:{}}; try{ st=JSON.parse(localStorage.getItem('topoJourney.v1'))||st; }catch(e){}
+const L=st.lessons||{}; const done=S.map((_,i)=>!!(L[i]&&L[i].done)); const xp=Object.values(L).reduce((a,r)=>a+(r.xp||0),0);
+let rk=RANKS[0][1]; RANKS.forEach(r=>{ if(xp>=r[0]) rk=r[1]; });
+document.getElementById('pDone').textContent=done.filter(Boolean).length+'/10'; document.getElementById('pXp').textContent=xp; document.getElementById('pRank').textContent=rk;
+const next=done.indexOf(false); const gb=document.getElementById('goBtn');
+if(next<0){ gb.textContent='הסדרה הושלמה · לתחנה 09 ←'; gb.href=S[9][0]; } else if(next>0){ gb.textContent=`ממשיכים בתחנה ${String(next).padStart(2,'0')} ←`; gb.href=S[next][0]; }
+const stars=i=>{ const s=(L[i]&&L[i].stars)||0; return done[i]?'★'.repeat(s)+'☆'.repeat(3-s):''; };
+document.getElementById('list').innerHTML=S.map((s,i)=>`<li class="${done[i]?'done':''}"><a href="${s[0]}"><span class="n">${String(i).padStart(2,'0')}</span><span class="t"><b>${s[1]}</b><small>${s[2]}</small></span><span class="st" aria-label="${done[i]?'הושלמה':''}">${stars(i)}</span></a></li>`).join('');
+/* journey map */
+const P=[[560,380],[470,360],[390,385],[300,350],[210,372],[120,318],[200,250],[320,220],[440,175],[540,95]];
+let g='<rect width="640" height="430" fill="#E9DFC2"/>';
+for(let k=0;k<9;k++){ const r=60+k*38; g+=`<ellipse cx="330" cy="250" rx="${r*1.35}" ry="${r*.78}" fill="none" stroke="#B77B45" stroke-width="${k%5===4?1.8:1}" opacity=".55"/>`; }
+g+=`<path d="M40 420 C 120 330, 90 230, 170 160 S 280 60, 300 10" fill="none" stroke="#1F5F9A" stroke-width="2.4" opacity=".7"/>`;
+g+=`<path d="M${P.map(p=>p.join(' ')).join(' L')}" fill="none" stroke="#C3341B" stroke-width="3" stroke-dasharray="9 6" stroke-linejoin="round"/>`;
+P.forEach((p,i)=>{ const d=done[i], c=i===next; g+=`<a href="${S[i][0]}" aria-label="תחנה ${i}: ${S[i][1]}"><g transform="translate(${p[0]} ${p[1]})"><circle r="17" fill="${d?'#5C7A32':c?'#C3341B':'#211E19'}" stroke="#F2EAD3" stroke-width="3"/><text y="5" text-anchor="middle" font-size="13" font-weight="700" fill="#fff" font-family="IBM Plex Mono, monospace">${String(i).padStart(2,'0')}</text><text y="36" text-anchor="middle" font-size="13" font-weight="700" fill="#211E19" stroke="#E9DFC2" stroke-width="4" paint-order="stroke">${S[i][1]}</text></g></a>`; });
+g+=`<g transform="translate(600 40)"><path d="M0 -20 L6 6 L0 1 L-6 6Z" fill="#211E19"/><text y="24" text-anchor="middle" font-size="14" font-weight="900" font-family="Frank Ruhl Libre, serif">צ</text></g>`;
+document.getElementById('jm').innerHTML=g;
+}
+</script>
+</body>
+</html>
